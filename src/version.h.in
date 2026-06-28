@@ -1,0 +1,3 @@
+#pragma once
+#define GKCD_PATHS_VERSION "@PROJECT_VERSION@"
+#define GKCD_PATHS_APP_NAME "gkcd-paths"
