@@ -1,2 +1,8 @@
+_deps/
+
 build/
 build-release/
+CMakeFiles/
+CMakeCache.txt
+
+src/version.h
