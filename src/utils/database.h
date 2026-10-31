@@ -24,4 +24,4 @@ private:
 
 std::string db_file_path();
 std::optional<std::string> db_find_lookup(Database& db, const std::string& name);
-std::optional<std::string> db_lookup_command(Database& db, const std::string& alias);
+std::optional<std::string> db_run_command(Database& db, const std::string& alias);

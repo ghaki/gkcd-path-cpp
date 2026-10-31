@@ -92,7 +92,7 @@ std::string db_file_path() {
     return std::string(home ? home : ".") + "/.local/gkcd.paths.db";
 }
 
-std::optional<std::string> db_lookup_command(Database& db, const std::string& alias) {
+std::optional<std::string> db_run_command(Database& db, const std::string& alias) {
     const char* sql = "SELECT command FROM commands WHERE alias = ?;";
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db.handle(), sql, -1, &stmt, nullptr) != SQLITE_OK)

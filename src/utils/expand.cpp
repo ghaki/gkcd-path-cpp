@@ -1,8 +1,13 @@
 #include <cstdlib>
+#include <optional>
 #include <string>
 
 #include "./expand.h"
 #include "./database.h"
+
+std::optional<std::string> git_toplevel(Database& db) {
+    return db_run_command(db, "git:top");
+}
 
 static bool is_name_start(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
@@ -17,12 +22,20 @@ std::string expand(const std::string& s, Database& db) {
     size_t i = 0;
 
     while (i < s.size()) {
+        // ^ — current git repository root
+        if (s[i] == '^') {
+            auto val = git_toplevel(db);
+            result += val ? *val : "^";
+            ++i;
+            continue;
+        }
+
         // %{alias} — look up in commands table
         if (s[i] == '%' && i + 1 < s.size() && s[i + 1] == '{') {
             auto close = s.find('}', i + 2);
             if (close == std::string::npos) { result += s[i++]; continue; }
             std::string alias = s.substr(i + 2, close - (i + 2));
-            auto val = db_lookup_command(db, alias);
+            auto val = db_run_command(db, alias);
             result += val ? *val : s.substr(i, close - i + 1);
             i = close + 1;
             continue;

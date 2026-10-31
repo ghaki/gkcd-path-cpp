@@ -33,6 +33,9 @@ void cli_add_calculate(CLI::App& app, Database& db) {
             } else if (first == "~") {
                 const char* home = std::getenv("HOME");
                 base = home ? home : "";
+            } else if (first == "^") {
+                auto top = git_toplevel(db);
+                base = top ? *top : "";
             } else {
                 struct stat st;
                 if (stat(s.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {

@@ -1,9 +1,15 @@
 #pragma once
+#include <optional>
 #include <string>
 
 #include "./database.h"
 
-// Expand $VAR / ${VAR} from env and %{alias} from the commands table.
+// Run the command stored under the "git:top" alias and return its output.
+// Returns nullopt if the alias is missing or the command fails.
+std::optional<std::string> git_toplevel(Database& db);
+
+// Expand $VAR / ${VAR} from env, %{alias} from the commands table,
+// and ^ to the current git repository root.
 // Unknown or failing tokens are left unexpanded.
 std::string expand(const std::string& s, Database& db);
 

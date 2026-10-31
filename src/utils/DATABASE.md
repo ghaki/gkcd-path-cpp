@@ -44,7 +44,7 @@
 - Returns `std::nullopt` if not found or if the query fails.
 - Returns the raw (unexpanded) expansion string on success.
 
-## `db_lookup_command(Database& db, const std::string& alias)` — `src/utils/database.cpp`
+## `db_run_command(Database& db, const std::string& alias)` — `src/utils/database.cpp`
 
 - Looks up a command string by `alias` in `commands`, then shells out and captures its stdout.
 - Strips trailing newlines/carriage returns from the captured output.

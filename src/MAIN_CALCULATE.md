@@ -21,8 +21,9 @@ with alias and dot expansions.
   1. If expression starts with `/`, use it as-is.
   2. If the first component is `-`, use `$OLDPWD`; exits 1 if unset.
   3. If the first component is `~`, use `$HOME`; exits 1 if unset.
-  4. If the full path is a directory on disk, use it as-is.
-  5. Otherwise look up the first component in `path_lookups`; exits 1 if not found.
+  4. If the first component is `^`, execute the `git:top` command to get the repository root; exits 1 if it fails.
+  5. If the full path is a directory on disk, use it as-is.
+  6. Otherwise look up the first component in `path_lookups`; exits 1 if not found.
 - Runs `expand_dots` on the argument before resolution.
 - Verifies the resolved path is an accessible directory via `stat`; exits 1 if not.
 - Prints the resolved path to stdout on success; all exceptions are caught and exit 1 silently.

@@ -80,6 +80,10 @@ int main(int argc, char* argv[]) {
                 const char* home = std::getenv("HOME");
                 if (!home) return 1;
                 base = home;
+            } else if (first == "^") {
+                auto top = git_toplevel(db);
+                if (!top) return 1;
+                base = *top;
             } else {
                 struct stat st_s;
                 if (stat(s.c_str(), &st_s) == 0 && S_ISDIR(st_s.st_mode)) {
