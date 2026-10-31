@@ -1,14 +1,17 @@
 # main_manager: Methods
 
+The purpose of this program is to manage the GKCD Path DB.
+
 ## `main(int argc, char* argv[])` — `src/main_manager.cpp`
 
 - Entry point for the `gkcd-path-manager` binary.
 - Configures spdlog to write warnings and above to stderr.
 - Opens the database via `db_file_path()` and registers all subcommands:
-  - `lookup` (alias `path`): `set`, `get`, `list`, `remove`
-  - `command` (alias `cmd`): `list`, `get`, `remove`
   - `calculate` (alias `calc`)
+  - `command` (alias `cmd`): `list`, `get`, `remove`
+  - `lookup` (alias `path`): `set`, `get`, `list`, `remove`
   - `version`: prints the app name and version string
+  - `help`: prints the standard CLI help to stdout and exits 0; the help text is captured from `app.help()` after all subcommands are registered but before `CLI11_PARSE` runs, so the callback holds the root-level text rather than the subcommand's own context
 - Prints help to stderr and exits 1 if invoked with no arguments.
 - Catches `std::exception` and logs the message via spdlog before exiting 1.
-- Exposes `--version` as a top-level flag (distinct from the `version` subcommand).
+- Exposes `-v`/`--version` as top-level flags (distinct from the `version` subcommand).

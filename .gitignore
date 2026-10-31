@@ -1,5 +1,9 @@
 _deps/
 
+/gk-path-calc
+/gk-path-mgr
+/libsqlite3.a
+
 build/
 build-release/
 CMakeFiles/

@@ -1,12 +1,19 @@
 #include "utils/database.h"
 #include "utils/expand.h"
+#include "version.h"
 #include <cstdio>
 #include <string>
 #include <sys/stat.h>
 
+static void version(FILE* out) {
+    std::fprintf(out, "%s %s\n", GKCD_PATH_CALC_PROGRAM, GKCD_PATH_VERSION);
+}
+
 static void usage(FILE* out) {
+    std::fprintf(out, "%s\n", GKCD_PATH_CALC_DESCRIPTION);
+    std::fprintf(out, "Usage: %s <expression>\n", GKCD_PATH_CALC_PROGRAM);
+
     std::fputs(
-        "Usage: gk-path-calc <expression>\n"
         "\n"
         "Expands the first path component against stored path lookups and prints\n"
         "the result if it is an accessible directory, then exits 0. Exits 1 with\n"
@@ -17,25 +24,38 @@ static void usage(FILE* out) {
         "                appended verbatim. '...' expands to '../..', etc.\n"
         "\n"
         "Options:\n"
-        "  -h            Show this help and exit.\n"
+        "  -h, --help       Show this help and exit.\n"
+        "  -v, --version    Show versioning information and exit.\n"
         "\n"
-        "Examples:\n"
-        "  gk-path-calc docs\n"
-        "  gk-path-calc docs/subdir\n"
-        "  gk-path-calc docs/...\n"
-        "  gk-path-calc -/subdir\n"
-        "  gk-path-calc ~/projects\n",
-        out);
+        "Examples:\n",
+    out);
+
+    std::fprintf(out,
+        "  %s docs\n"
+        "  %s docs/subdir\n"
+        "  %s docs/...\n"
+        "  %s -/subdir\n"
+        "  %s ~/projects\n",
+        GKCD_PATH_CALC_PROGRAM,
+        GKCD_PATH_CALC_PROGRAM,
+        GKCD_PATH_CALC_PROGRAM,
+        GKCD_PATH_CALC_PROGRAM,
+        GKCD_PATH_CALC_PROGRAM);
 }
 
 int main(int argc, char* argv[]) {
-    if (argc == 2 && std::string(argv[1]) == "-h") {
-        usage(stdout);
-        return 0;
-    }
     if (argc != 2) {
         usage(stderr);
         return 1;
+    }
+    auto arg1 = std::string(argv[1]);
+    if (arg1 == "-h" || arg1 == "--help") {
+        usage(stdout);
+        return 0;
+    }
+    else if (arg1 == "-v" || arg1 == "--version") {
+        version(stdout);
+        return 0;
     }
 
     try {

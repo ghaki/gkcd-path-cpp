@@ -17,14 +17,19 @@ int main(int argc, char* argv[]) {
     try {
         Database db(db_file_path());
 
-        CLI::App app{"Path lookup manager"};
-        app.set_version_flag("--version", std::string(GKCD_PATHS_APP_NAME) + " " + GKCD_PATHS_VERSION);
+        CLI::App app{GKCD_PATH_MGR_DESCRIPTION};
+        app.set_version_flag("-v,--version", std::string(GKCD_PATH_MGR_PROGRAM) + " " + GKCD_PATH_VERSION);
         app.require_subcommand(1);
 
         auto* ver_cmd = app.add_subcommand("version", "Print version");
         ver_cmd->callback([] {
-            std::printf("%s %s\n", GKCD_PATHS_APP_NAME, GKCD_PATHS_VERSION);
+            std::printf("%s %s\n", GKCD_PATH_MGR_PROGRAM, GKCD_PATH_VERSION);
         });
+
+        // Register placeholder so "help" appears in the subcommand listing.
+        // Callback is set after all subcommands are registered so the captured
+        // text is complete.
+        auto* help_cmd = app.add_subcommand("help", "Print help");
 
         auto* cli_lookups = app.add_subcommand("lookup", "Manage path lookups");
         cli_lookups->alias("path");
@@ -42,6 +47,11 @@ int main(int argc, char* argv[]) {
         cli_add_commands_remove(*cli_commands, db);
 
         cli_add_calculate(app, db);
+
+        std::string help_text = app.help();
+        help_cmd->callback([help_text] {
+            std::fputs(help_text.c_str(), stdout);
+        });
 
         if (argc == 1) {
             std::fputs(app.help().c_str(), stderr);

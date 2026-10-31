@@ -1,3 +1,8 @@
 #pragma once
-#define GKCD_PATHS_VERSION "@PROJECT_VERSION@"
-#define GKCD_PATHS_APP_NAME "gkcd-paths"
+#define GKCD_PATH_VERSION "@PROJECT_VERSION@"
+
+#define GKCD_PATH_CALC_PROGRAM "gkcd-path-calc"
+#define GKCD_PATH_CALC_DESCRIPTION "GKCD Path Calculate"
+
+#define GKCD_PATH_MGR_PROGRAM "gkcd-path-mgr"
+#define GKCD_PATH_MGR_DESCRIPTION "GKCD Path Manager"

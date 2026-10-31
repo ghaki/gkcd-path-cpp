@@ -1,13 +1,22 @@
 # main_calculate: Methods
 
+The purpose of this program is to mutate a user supplied path
+with alias and dot expansions.
+
+## `version(FILE* out)` — `src/main_calculate.cpp`
+
+- Prints `<app-name> <version>` to `out`.
+
 ## `usage(FILE* out)` — `src/main_calculate.cpp`
 
-- Prints a usage/help message to `out` (stdout for `-h`, stderr for bad invocation).
+- Prints `GKCD_PATH_CALC_DESCRIPTION`, then the usage/help message, to `out` (stdout for `-h`/`--help`, stderr for bad invocation).
 
 ## `main(int argc, char* argv[])` — `src/main_calculate.cpp`
 
 - Entry point for the `gk-path-calc` binary; expects exactly one argument.
-- Prints usage and exits 0 for `-h`; prints usage to stderr and exits 1 for any other wrong argument count.
+- `-h`/`--help`: prints usage to stdout, exits 0.
+- `-v`/`--version`: prints version to stdout, exits 0.
+- Any other wrong argument count: prints usage to stderr, exits 1.
 - Resolution order:
   1. If expression starts with `/`, use it as-is.
   2. If the first component is `-`, use `$OLDPWD`; exits 1 if unset.
