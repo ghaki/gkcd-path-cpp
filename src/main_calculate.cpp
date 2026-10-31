@@ -95,7 +95,7 @@ int main(int argc, char* argv[]) {
                 }
             }
             if (expanded.empty())
-                expanded = base + rest;
+                expanded = collapse_slashes(base + rest);
         }
 
         struct stat st;

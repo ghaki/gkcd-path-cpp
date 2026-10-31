@@ -32,11 +32,18 @@
 - Throws `std::runtime_error` if prepare or step fails.
 - Expects the statement to terminate with `SQLITE_DONE`; a row result is treated as an error.
 
+## `mkdir_p(const std::string& dir)` — `src/utils/database.cpp`
+
+- Recursively creates `dir` and any missing parent directories (mode `0700`).
+- Returns `true` on success or if the directory already exists.
+- Returns `false` if any `mkdir` call fails.
+
 ## `db_file_path()` — `src/utils/database.cpp`
 
 - Returns the database file path.
-- Uses `$GKCD_PATHS_DB` if set; otherwise defaults to `$HOME/.local/gkcd.paths.db`.
-- Falls back to `./.local/gkcd.paths.db` if `$HOME` is unset.
+- Uses `$GKCD_PATHS_DB` if set; otherwise defaults to `$HOME/.local/state/gkcd-paths.db`.
+- Falls back to `./.local/state/gkcd-paths.db` if `$HOME` is unset.
+- Always calls `mkdir_p` on the parent directory before returning, regardless of source; throws `std::runtime_error` if the directory cannot be created.
 
 ## `db_find_lookup(Database& db, const std::string& name)` — `src/utils/database.cpp`
 

@@ -70,6 +70,22 @@ std::string expand(const std::string& s, Database& db) {
     return result;
 }
 
+std::string collapse_slashes(const std::string& s) {
+    std::string result;
+    size_t i = 0;
+    // Preserve a leading "//" (UNC-style); collapse everything else.
+    if (s.size() >= 2 && s[0] == '/' && s[1] == '/') {
+        result += "//";
+        i = 2;
+    }
+    for (; i < s.size(); ++i) {
+        if (s[i] == '/' && !result.empty() && result.back() == '/')
+            continue;
+        result += s[i];
+    }
+    return result;
+}
+
 std::string expand_dots(const std::string& s) {
     std::string result;
     size_t i = 0;

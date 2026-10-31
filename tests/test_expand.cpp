@@ -86,6 +86,24 @@ TEST_F(ExpandTest, CaretLeftInPlaceWhenCommandFails) {
     EXPECT_EQ(expand("^", db), "^");
 }
 
+// ── trailing slash / collapse_slashes ─────────────────────────────────────
+// expand() preserves slashes as-is; collapse_slashes() is applied by
+// calculate to prevent "dl/foo" with dl="~/Downloads/" yielding "//".
+
+TEST_F(ExpandTest, TrailingSlashPreservedByExpand) {
+    setenv("GKPATH_TEST", "/some/path/", 1);
+    EXPECT_EQ(expand("$GKPATH_TEST", db), "/some/path/");
+    unsetenv("GKPATH_TEST");
+}
+
+TEST(CollapseSlashes, NoOp)           { EXPECT_EQ(collapse_slashes("/a/b/c"),    "/a/b/c"); }
+TEST(CollapseSlashes, TrailingSlash)  { EXPECT_EQ(collapse_slashes("/a/b/"),     "/a/b/"); }
+TEST(CollapseSlashes, DoubleSlash)    { EXPECT_EQ(collapse_slashes("/a//b"),     "/a/b"); }
+TEST(CollapseSlashes, MultiSlash)     { EXPECT_EQ(collapse_slashes("/a///b"),    "/a/b"); }
+TEST(CollapseSlashes, TrailingDouble) { EXPECT_EQ(collapse_slashes("/a/b//"),    "/a/b/"); }
+TEST(CollapseSlashes, LeadingDouble)  { EXPECT_EQ(collapse_slashes("//host/b"),  "//host/b"); }
+TEST(CollapseSlashes, Empty)          { EXPECT_EQ(collapse_slashes(""),          ""); }
+
 // ── git_toplevel ──────────────────────────────────────────────────────────
 
 TEST_F(ExpandTest, GitToplevelReturnsOutput) {

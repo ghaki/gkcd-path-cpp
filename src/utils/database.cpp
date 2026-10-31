@@ -3,8 +3,20 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <sys/stat.h>
 
 #include <sqlite3.h>
+
+static bool mkdir_p(const std::string& dir) {
+    struct stat st;
+    if (stat(dir.c_str(), &st) == 0)
+        return true;
+    auto slash = dir.rfind('/');
+    if (slash != std::string::npos && slash > 0)
+        if (!mkdir_p(dir.substr(0, slash)))
+            return false;
+    return mkdir(dir.c_str(), 0700) == 0;
+}
 
 #include "./database.h"
 
@@ -86,10 +98,20 @@ static std::optional<std::string> db_run_capture(const std::string& cmd) {
 }
 
 std::string db_file_path() {
+    std::string path;
     if (const char* val = std::getenv("GKCD_PATHS_DB"))
-        return val;
-    const char* home = std::getenv("HOME");
-    return std::string(home ? home : ".") + "/.local/gkcd.paths.db";
+        path = val;
+    else {
+        const char* home = std::getenv("HOME");
+        path = std::string(home ? home : ".") + "/.local/state/gkcd-paths.db";
+    }
+    auto slash = path.rfind('/');
+    if (slash != std::string::npos) {
+        std::string dir = path.substr(0, slash);
+        if (!mkdir_p(dir))
+            throw std::runtime_error("cannot create directory: " + dir);
+    }
+    return path;
 }
 
 std::optional<std::string> db_run_command(Database& db, const std::string& alias) {

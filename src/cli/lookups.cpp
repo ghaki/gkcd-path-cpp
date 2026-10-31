@@ -106,7 +106,7 @@ void cli_do_lookups_set(Database& db,
         throw std::runtime_error("at least one of -d or -x is required");
     }
 
-    std::printf("Set '%s'\n", abbr.c_str());
+    spdlog::info("Set '{}'", abbr);
 }
 
 // ---------------------------------------------------------------------------
@@ -253,6 +253,8 @@ void cli_add_lookups_set(CLI::App& app, Database& db) {
         if (!state->first_pos.empty()) {
             if (state->first_pos.find(':') != std::string::npos)
                 state->compact = state->first_pos;
+            else if (!state->name.empty())
+                throw std::runtime_error("name specified twice: positional '" + state->first_pos + "' and -n '" + state->name + "'");
             else
                 state->name = state->first_pos;
         }

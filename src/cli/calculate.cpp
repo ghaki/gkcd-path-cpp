@@ -47,7 +47,7 @@ void cli_add_calculate(CLI::App& app, Database& db) {
                 }
             }
             if (result.empty())
-                result = base.empty() ? s : base + rest;
+                result = collapse_slashes(base.empty() ? s : base + rest);
         }
 
         std::printf("%s\n", result.c_str());

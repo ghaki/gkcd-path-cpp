@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include <spdlog/spdlog.h>
+#include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
 #include "cli/calculate.h"
@@ -11,8 +12,19 @@
 #include "version.h"
 
 int main(int argc, char* argv[]) {
-    spdlog::set_default_logger(spdlog::stderr_color_mt("gkcd"));
-    spdlog::set_level(spdlog::level::warn);
+    {
+        const char* log_file = std::getenv("GKCD_LOG_FILE");
+        if (log_file)
+            spdlog::set_default_logger(spdlog::basic_logger_mt(GKCD_PATH_MGR_PROGRAM, log_file));
+        else
+            spdlog::set_default_logger(spdlog::stderr_color_mt(GKCD_PATH_MGR_PROGRAM));
+        spdlog::set_pattern("%n [%l] %v");
+
+        spdlog::level::level_enum level = spdlog::level::info;
+        if (const char* lvl = std::getenv("LOG_LEVEL"))
+            level = spdlog::level::from_str(lvl);
+        spdlog::set_level(level);
+    }
 
     try {
         Database db(db_file_path());
