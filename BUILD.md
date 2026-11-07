@@ -20,7 +20,15 @@
 
 | Name | Version | Description |
 | :--- | :------ | :---------- |
-| gcovr | ≥ 7.0 | Collects gcov data and generates the HTML report (`make coverage`); install with `pip install gcovr` |
+| gcovr | ≥ 7.0 | Collects gcov data and generates an HTML report in `coverage/`; install with `pip install gcovr` |
+| gcov / llvm-cov | — | Reads `.gcno`/`.gcda` files produced by `--coverage`; GCC ships `gcov`, Clang ships `llvm-cov` |
+
+Coverage is compiler-agnostic. The `GCOV` Makefile variable selects the tool gcovr calls (default `gcov`):
+
+```sh
+make coverage                        # GCC
+make coverage GCOV="llvm-cov gcov"   # Clang
+```
 
 ## For formatting
 
