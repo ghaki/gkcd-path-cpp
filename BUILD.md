@@ -1,0 +1,34 @@
+# Build Requirements
+
+## Required
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| cmake | ≥ 3.16 | Configures and drives the build; fetches spdlog and GoogleTest via `FetchContent` |
+| C++17 compiler | — | GCC ≥ 7, Clang ≥ 5, or any compiler with C++17 support; also needs a C99 compiler for the SQLite amalgamation |
+| make | — | Thin wrapper around cmake; provides `build`, `test`, `clean`, and `pretty` targets |
+| git | — | Required by cmake `FetchContent` to clone spdlog and GoogleTest at configure time |
+
+## For shell tests
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| shellspec | ≥ 0.28.1 | Runs the ShellSpec test suite in `spec/` (`make test-shell`) |
+| bash | ≥ 4.0 | Shell interpreter for `scripts/gkcd-path.bash` and ShellSpec |
+
+## For formatting
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| Node.js | ≥ 16 | JavaScript runtime required by npm/npx |
+| npm | — | Installs dev dependencies (`npm install`); used by `make pretty` |
+| prettier | 3.9.10 | Formats Markdown files (`make pretty-markdown`); pinned in `package.json` |
+
+## Vendored (no install required)
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| SQLite amalgamation | 3.53.1 | Bundled in `third_party/sqlite/`; compiled as a static library |
+| spdlog | 1.15.3 | Fetched automatically by cmake at configure time |
+| GoogleTest | 1.14.0 | Fetched automatically by cmake at configure time |
+| CLI11 | 2.4.2 | Header-only; bundled in `third_party/CLI11.hpp` |
