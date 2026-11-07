@@ -1,0 +1,3 @@
+#include "release.h"
+const char* const GKCD_COMMON_RELEASE  = "@GKCD_COMMON_RELEASE@";
+const char* const GKCD_COMMON_PLATFORM = "@GKCD_COMMON_PLATFORM@";

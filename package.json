@@ -1,0 +1,32 @@
+{
+  "name": "gkcd-path-cpp",
+  "version": "1.0.0",
+  "description": "change directory symbolic expression expander",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "clean": "make clean",
+    "setup": "make configure",
+    "test": "make test",
+    "test:cpp": "make test-cpp",
+    "test:shell": "make test-shell"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ghaki/gkcd-path-cpp.git"
+  },
+  "homepage": "https://github.com/ghaki/gkcd-path-cpp",
+  "bugs": {
+    "url": "https://github.com/ghaki/gkcd-path-cpp/issues"
+  },
+  "keywords": [
+    "chdir",
+    "cplusplus"
+  ],
+  "author": "Gerald Kalafut <gerald@kalafut.org>",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "devDependencies": {
+    "prettier": "3.9.10"
+  }
+}

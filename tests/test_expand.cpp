@@ -50,13 +50,13 @@ TEST_F(ExpandTest, LoneDollarPassthrough) {
 // ── %{alias} ──────────────────────────────────────────────────────────────
 
 TEST_F(ExpandTest, CommandAlias) {
-    db.exec_params("INSERT INTO commands (alias, command) VALUES (?, ?);",
+    db.exec_params("INSERT INTO commands (symbol, expression) VALUES (?, ?);",
                    {"myalias", "echo /repo/root"});
     EXPECT_EQ(expand("%{myalias}", db), "/repo/root");
 }
 
 TEST_F(ExpandTest, CommandAliasInPath) {
-    db.exec_params("INSERT INTO commands (alias, command) VALUES (?, ?);",
+    db.exec_params("INSERT INTO commands (symbol, expression) VALUES (?, ?);",
                    {"myalias", "echo /repo/root"});
     EXPECT_EQ(expand("%{myalias}/sub", db), "/repo/root/sub");
 }
@@ -69,19 +69,19 @@ TEST_F(ExpandTest, UnknownAliasLeftInPlace) {
 
 TEST_F(ExpandTest, CaretExpandsViaGitTop) {
     // Override the seeded git:top command with a predictable echo
-    db.exec_params("UPDATE commands SET command = ? WHERE alias = ?;",
+    db.exec_params("UPDATE commands SET expression = ? WHERE symbol = ?;",
                    {"echo /mock/repo", "git:top"});
     EXPECT_EQ(expand("^", db), "/mock/repo");
 }
 
 TEST_F(ExpandTest, CaretWithSubpath) {
-    db.exec_params("UPDATE commands SET command = ? WHERE alias = ?;",
+    db.exec_params("UPDATE commands SET expression = ? WHERE symbol = ?;",
                    {"echo /mock/repo", "git:top"});
     EXPECT_EQ(expand("^/src", db), "/mock/repo/src");
 }
 
 TEST_F(ExpandTest, CaretLeftInPlaceWhenCommandFails) {
-    db.exec_params("UPDATE commands SET command = ? WHERE alias = ?;",
+    db.exec_params("UPDATE commands SET expression = ? WHERE symbol = ?;",
                    {"false", "git:top"});
     EXPECT_EQ(expand("^", db), "^");
 }
@@ -107,7 +107,7 @@ TEST(CollapseSlashes, Empty)          { EXPECT_EQ(collapse_slashes(""),         
 // ── git_toplevel ──────────────────────────────────────────────────────────
 
 TEST_F(ExpandTest, GitToplevelReturnsOutput) {
-    db.exec_params("UPDATE commands SET command = ? WHERE alias = ?;",
+    db.exec_params("UPDATE commands SET expression = ? WHERE symbol = ?;",
                    {"echo /mock/repo", "git:top"});
     auto result = git_toplevel(db);
     ASSERT_TRUE(result.has_value());
@@ -115,7 +115,7 @@ TEST_F(ExpandTest, GitToplevelReturnsOutput) {
 }
 
 TEST_F(ExpandTest, GitToplevelNulloptOnFailure) {
-    db.exec_params("UPDATE commands SET command = ? WHERE alias = ?;",
+    db.exec_params("UPDATE commands SET expression = ? WHERE symbol = ?;",
                    {"false", "git:top"});
     EXPECT_FALSE(git_toplevel(db).has_value());
 }

@@ -12,57 +12,73 @@
 
 namespace {
 
-struct CmdRow { std::string alias, command; };
+struct CommandRow {
+    std::string symbol, description, expression;
+};
 
-std::vector<CmdRow> fetch_all(Database& db) {
-    const char* sql = "SELECT alias, command FROM commands ORDER BY alias;";
+std::vector<CommandRow> fetch_all(Database& db) {
+    const char* sql = "SELECT symbol, description, expression FROM commands ORDER BY symbol;";
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db.handle(), sql, -1, &stmt, nullptr) != SQLITE_OK)
         throw std::runtime_error(std::string("prepare: ") + sqlite3_errmsg(db.handle()));
-    std::vector<CmdRow> rows;
+    std::vector<CommandRow> rows;
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         rows.push_back({
             reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)),
             reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1)),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
         });
     }
     sqlite3_finalize(stmt);
     return rows;
 }
 
-void print_table(const std::vector<CmdRow>& rows) {
-    std::printf("%-20s  %s\n", "ALIAS", "COMMAND");
-    std::printf("%-20s  %s\n", "-----", "-------");
+void print_table(const std::vector<CommandRow>& rows) {
+    std::printf("%-20s  %-30s  %s\n", "SYMBOL", "DESCRIPTION", "COMMAND EXPRESSION");
+    std::printf("%-20s  %-30s  %s\n", "------", "-----------", "------------------");
     if (rows.empty()) { std::puts("(no commands)"); return; }
-    for (const auto& r : rows)
-        std::printf("%-20s  %s\n", r.alias.c_str(), r.command.c_str());
+    for (const auto& row : rows) {
+        std::printf("%-20s  %-30s  %s\n",
+            row.symbol.c_str(),
+            row.description.c_str(),
+            row.expression.c_str()
+        );
+    }
 }
 
-void print_csv(const std::vector<CmdRow>& rows) {
-    std::puts("alias,command");
-    for (const auto& r : rows)
-        std::printf("%s,%s\n",
-            csv_quote(r.alias).c_str(),
-            csv_quote(r.command).c_str());
+void print_csv(const std::vector<CommandRow>& rows) {
+    std::puts("symbol,description,expression");
+    for (const auto& row : rows) {
+        std::printf("%s,%s,%s\n",
+            csv_quote(row.symbol).c_str(),
+            csv_quote(row.description).c_str(),
+            csv_quote(row.expression).c_str()
+        );
+    }
 }
 
-void print_json(const std::vector<CmdRow>& rows) {
-    std::puts("[");
-    for (size_t i = 0; i < rows.size(); ++i) {
-        const auto& r = rows[i];
-        std::printf("  {\"alias\":\"%s\",\"command\":\"%s\"}%s\n",
-            json_escape(r.alias).c_str(),
-            json_escape(r.command).c_str(),
-            i + 1 < rows.size() ? "," : "");
+void print_json(const std::vector<CommandRow>& rows) {
+    for (size_t idx = 0; idx < rows.size(); ++idx) {
+        const auto& row = rows[idx];
+        std::printf("%s{\"symbol\":\"%s\",\"description\":\"%s\",\"expression\":\"%s\"}%s\n",
+            (idx == 0) ? "[" : " ",
+            json_escape(row.symbol).c_str(),
+            json_escape(row.description).c_str(),
+            json_escape(row.expression).c_str(),
+            ((idx + 1) < rows.size()) ? "," : ""
+        );
     }
     std::puts("]");
 }
 
-void print_yaml(const std::vector<CmdRow>& rows) {
-    for (const auto& r : rows)
-        std::printf("- alias: \"%s\"\n  command: \"%s\"\n",
-            yaml_escape(r.alias).c_str(),
-            yaml_escape(r.command).c_str());
+void print_yaml(const std::vector<CommandRow>& rows) {
+    for (const auto& row : rows) {
+        std::printf("- symbol: \"%s\"\n  description: \"%s\"\n  expression: \"%s\"\n",
+            yaml_escape(row.symbol).c_str(),
+            yaml_escape(row.description).c_str(),
+            yaml_escape(row.expression).c_str()
+        );
+    }
 }
 
 void do_command_list(Database& db, const std::string& format) {
@@ -73,32 +89,33 @@ void do_command_list(Database& db, const std::string& format) {
     else                       print_table(rows);
 }
 
-void do_command_get(Database& db, const std::string& alias) {
-    const char* sql = "SELECT alias, command FROM commands WHERE alias = ?;";
+void do_command_get(Database& db, const std::string& symbol) {
+    const char* sql = "SELECT symbol, description, expression FROM commands WHERE symbol = ?;";
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db.handle(), sql, -1, &stmt, nullptr) != SQLITE_OK)
         throw std::runtime_error(std::string("prepare: ") + sqlite3_errmsg(db.handle()));
 
-    sqlite3_bind_text(stmt, 1, alias.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 1, symbol.c_str(), -1, SQLITE_TRANSIENT);
 
     if (sqlite3_step(stmt) == SQLITE_ROW) {
-        std::printf("alias:   %s\n", sqlite3_column_text(stmt, 0));
-        std::printf("command: %s\n", sqlite3_column_text(stmt, 1));
+        std::printf("symbol:      %s\n", sqlite3_column_text(stmt, 0));
+        std::printf("description: %s\n", sqlite3_column_text(stmt, 1));
+        std::printf("expression:  %s\n", sqlite3_column_text(stmt, 2));
     } else {
-        spdlog::error("No command found for '{}'", alias);
+        spdlog::error("No command found for '{}'", symbol);
         sqlite3_finalize(stmt);
         std::exit(1);
     }
     sqlite3_finalize(stmt);
 }
 
-void do_command_remove(Database& db, const std::string& alias) {
-    db.exec_params("DELETE FROM commands WHERE alias = ?;", {alias.c_str()});
+void do_command_remove(Database& db, const std::string& symbol) {
+    db.exec_params("DELETE FROM commands WHERE symbol = ?;", {symbol.c_str()});
     if (sqlite3_changes(db.handle()) == 0) {
-        spdlog::error("No command found for '{}'", alias);
+        spdlog::error("No command found for '{}'", symbol);
         std::exit(1);
     }
-    std::printf("Removed command '%s'\n", alias.c_str());
+    std::printf("Removed command '%s'\n", symbol.c_str());
 }
 
 } // namespace
@@ -107,8 +124,8 @@ void do_command_remove(Database& db, const std::string& alias) {
 // Registration
 // ---------------------------------------------------------------------------
 
-void cli_add_commands_list(CLI::App& app, Database& db) {
-    auto* cmd = app.add_subcommand("list", "List all expansion commands");
+void cli_add_command_list(CLI::App& app, Database& db) {
+    auto* cmd = app.add_subcommand("list", "List all command expansions");
     cmd->alias("ls");
     cmd->alias("dump");
 
@@ -139,20 +156,20 @@ void cli_add_commands_list(CLI::App& app, Database& db) {
     });
 }
 
-void cli_add_commands_get(CLI::App& app, Database& db) {
+void cli_add_command_get(CLI::App& app, Database& db) {
     auto* cmd = app.add_subcommand("get", "Get an expansion command");
     cmd->alias("show");
-    auto alias = std::make_shared<std::string>();
-    cmd->add_option("alias", *alias, "Command alias")->required();
-    cmd->callback([&db, alias] { do_command_get(db, *alias); });
+    auto symbol = std::make_shared<std::string>();
+    cmd->add_option("symbol", *symbol, "Command symbol")->required();
+    cmd->callback([&db, symbol] { do_command_get(db, *symbol); });
 }
 
-void cli_add_commands_remove(CLI::App& app, Database& db) {
+void cli_add_command_remove(CLI::App& app, Database& db) {
     auto* cmd = app.add_subcommand("remove", "Remove an expansion command");
     cmd->alias("del");
     cmd->alias("delete");
     cmd->alias("rm");
-    auto alias = std::make_shared<std::string>();
-    cmd->add_option("alias", *alias, "Command alias")->required();
-    cmd->callback([&db, alias] { do_command_remove(db, *alias); });
+    auto symbol = std::make_shared<std::string>();
+    cmd->add_option("symbol", *symbol, "Command symbol")->required();
+    cmd->callback([&db, symbol] { do_command_remove(db, *symbol); });
 }

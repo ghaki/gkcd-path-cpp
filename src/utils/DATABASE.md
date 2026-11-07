@@ -32,27 +32,27 @@
 - Throws `std::runtime_error` if prepare or step fails.
 - Expects the statement to terminate with `SQLITE_DONE`; a row result is treated as an error.
 
-## `mkdir_p(const std::string& dir)` — `src/utils/database.cpp`
-
-- Recursively creates `dir` and any missing parent directories (mode `0700`).
-- Returns `true` on success or if the directory already exists.
-- Returns `false` if any `mkdir` call fails.
-
 ## `db_file_path()` — `src/utils/database.cpp`
 
 - Returns the database file path.
-- Uses `$GKCD_PATHS_DB` if set; otherwise defaults to `$HOME/.local/state/gkcd-paths.db`.
+- Uses `$GKCD_DATABASE` if set; otherwise defaults to `$HOME/.local/state/gkcd-paths.db`.
 - Falls back to `./.local/state/gkcd-paths.db` if `$HOME` is unset.
 - Always calls `mkdir_p` on the parent directory before returning, regardless of source; throws `std::runtime_error` if the directory cannot be created.
 
-## `db_find_lookup(Database& db, const std::string& name)` — `src/utils/database.cpp`
+## `db_pathway_find(Database& db, const std::string& symbol)` — `src/utils/database.cpp`
 
-- Looks up a path lookup by its `abbr` in `path_lookups`.
+- Looks up a path lookup by `symbol` in `path_lookups`.
 - Returns `std::nullopt` if not found or if the query fails.
-- Returns the raw (unexpanded) expansion string on success.
+- Returns the raw (unexpanded) expression string on success.
 
-## `db_run_command(Database& db, const std::string& alias)` — `src/utils/database.cpp`
+## `db_command_find(Database& db, const std::string& symbol)` — `src/utils/database.cpp`
 
-- Looks up a command string by `alias` in `commands`, then shells out and captures its stdout.
-- Strips trailing newlines/carriage returns from the captured output.
-- Returns `std::nullopt` if the alias is not found, the shell command exits non-zero, or capture fails.
+- Looks up a command expression string by `symbol` in `commands`.
+- Returns `std::nullopt` if not found or if the query fails.
+- Returns the raw command string (not yet executed) on success.
+
+## `db_command_run(Database& db, const std::string& symbol)` — `src/utils/database.cpp`
+
+- Calls `db_command_find` to look up the command expression, then shells out via `capture_command_stdout` and returns the trimmed output.
+- Returns `std::nullopt` if the symbol is not found, the shell command exits non-zero, or capture fails.
+- Declared in `src/utils/helpers.h`; `helpers.cpp` is linked by all three build targets.

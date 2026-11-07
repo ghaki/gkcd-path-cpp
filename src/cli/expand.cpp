@@ -3,11 +3,11 @@
 #include <string>
 #include <sys/stat.h>
 
-#include "./calculate.h"
+#include "./expand.h"
 #include "../utils/database.h"
 #include "../utils/expand.h"
 
-void cli_add_calculate(CLI::App& app, Database& db) {
+void cli_add_expand(CLI::App& app, Database& db) {
     auto* cmd = app.add_subcommand("calculate", "Expand a path lookup with an optional subpath");
     cmd->alias("calc");
 
@@ -16,40 +16,40 @@ void cli_add_calculate(CLI::App& app, Database& db) {
         "Path expression; first component is matched against path lookups")->required();
 
     cmd->callback([&db, input] {
-        const std::string s = expand_dots(*input);
+        const std::string expression = expand_dots(*input);
 
-        std::string result;
-        if (!s.empty() && s[0] == '/') {
-            result = s;
+        std::string product;
+        if (!expression.empty() && expression[0] == '/') {
+            product = expression;
         } else {
-            auto sep = s.find('/');
-            std::string first = (sep == std::string::npos) ? s : s.substr(0, sep);
-            std::string rest  = (sep == std::string::npos) ? "" : s.substr(sep);
+            auto sep = expression.find('/');
+            std::string symbol = (sep == std::string::npos) ? expression : expression.substr(0, sep);
+            std::string rest   = (sep == std::string::npos) ? "" : expression.substr(sep);
 
             std::string base;
-            if (first == "-") {
+            if (symbol == "-") {
                 const char* oldpwd = std::getenv("OLDPWD");
                 base = oldpwd ? oldpwd : "";
-            } else if (first == "~") {
+            } else if (symbol == "~") {
                 const char* home = std::getenv("HOME");
                 base = home ? home : "";
-            } else if (first == "^") {
+            } else if (symbol == "^") {
                 auto top = git_toplevel(db);
                 base = top ? *top : "";
             } else {
                 struct stat st;
-                if (stat(s.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
-                    result = s;
+                if (stat(expression.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+                    product = expression;
                 } else {
-                    auto val = db_find_lookup(db, first);
+                    auto val = db_pathway_find(db, symbol);
                     if (val)
                         base = expand(*val, db);
                 }
             }
-            if (result.empty())
-                result = collapse_slashes(base.empty() ? s : base + rest);
+            if (product.empty())
+                product = collapse_slashes(base.empty() ? expression : base + rest);
         }
 
-        std::printf("%s\n", result.c_str());
+        std::printf("%s\n", product.c_str());
     });
 }

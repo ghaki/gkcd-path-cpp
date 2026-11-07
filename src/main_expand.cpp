@@ -6,12 +6,12 @@
 #include <sys/stat.h>
 
 static void version(FILE* out) {
-    std::fprintf(out, "%s %s\n", GKCD_PATH_CALC_PROGRAM, GKCD_PATH_VERSION);
+    std::fprintf(out, "%s %s\n", GKCD_EXPAND_PROGRAM, GKCD_COMMON_VERSION);
 }
 
 static void usage(FILE* out) {
-    std::fprintf(out, "%s\n", GKCD_PATH_CALC_DESCRIPTION);
-    std::fprintf(out, "Usage: %s <expression>\n", GKCD_PATH_CALC_PROGRAM);
+    std::fprintf(out, "%s\n", GKCD_EXPAND_DESCRIPTION);
+    std::fprintf(out, "Usage: %s <expression>\n", GKCD_EXPAND_PROGRAM);
 
     std::fputs(
         "\n"
@@ -36,11 +36,11 @@ static void usage(FILE* out) {
         "  %s docs/...\n"
         "  %s -/subdir\n"
         "  %s ~/projects\n",
-        GKCD_PATH_CALC_PROGRAM,
-        GKCD_PATH_CALC_PROGRAM,
-        GKCD_PATH_CALC_PROGRAM,
-        GKCD_PATH_CALC_PROGRAM,
-        GKCD_PATH_CALC_PROGRAM);
+        GKCD_EXPAND_PROGRAM,
+        GKCD_EXPAND_PROGRAM,
+        GKCD_EXPAND_PROGRAM,
+        GKCD_EXPAND_PROGRAM,
+        GKCD_EXPAND_PROGRAM);
 }
 
 int main(int argc, char* argv[]) {
@@ -61,48 +61,48 @@ int main(int argc, char* argv[]) {
     try {
         Database db(db_file_path());
 
-        std::string s = expand_dots(argv[1]);
+        std::string expression = expand_dots(argv[1]);
 
-        std::string expanded;
-        if (!s.empty() && s[0] == '/') {
-            expanded = s;
+        std::string product;
+        if (!expression.empty() && expression[0] == '/') {
+            product = expression;
         } else {
-            auto sep = s.find('/');
-            std::string first = (sep == std::string::npos) ? s : s.substr(0, sep);
-            std::string rest  = (sep == std::string::npos) ? "" : s.substr(sep);
+            auto sep = expression.find('/');
+            std::string symbol = (sep == std::string::npos) ? expression : expression.substr(0, sep);
+            std::string rest   = (sep == std::string::npos) ? "" : expression.substr(sep);
 
             std::string base;
-            if (first == "-") {
+            if (symbol == "-") {
                 const char* oldpwd = std::getenv("OLDPWD");
                 if (!oldpwd) return 1;
                 base = oldpwd;
-            } else if (first == "~") {
+            } else if (symbol == "~") {
                 const char* home = std::getenv("HOME");
                 if (!home) return 1;
                 base = home;
-            } else if (first == "^") {
+            } else if (symbol == "^") {
                 auto top = git_toplevel(db);
                 if (!top) return 1;
                 base = *top;
             } else {
                 struct stat st_s;
-                if (stat(s.c_str(), &st_s) == 0 && S_ISDIR(st_s.st_mode)) {
-                    expanded = s;
+                if (stat(expression.c_str(), &st_s) == 0 && S_ISDIR(st_s.st_mode)) {
+                    product = expression;
                 } else {
-                    auto stored = db_find_lookup(db, first);
+                    auto stored = db_pathway_find(db, symbol);
                     if (!stored) return 1;
                     base = expand(*stored, db);
                 }
             }
-            if (expanded.empty())
-                expanded = collapse_slashes(base + rest);
+            if (product.empty())
+                product = collapse_slashes(base + rest);
         }
 
         struct stat st;
-        if (stat(expanded.c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+        if (stat(product.c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
             return 1;
 
-        std::puts(expanded.c_str());
+        std::puts(product.c_str());
     } catch (...) {
         return 1;
     }

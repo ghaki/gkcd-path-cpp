@@ -3,4 +3,4 @@
 
 #include "../utils/database.h"
 
-void cli_add_calculate(CLI::App& app, Database& db);
+void cli_add_expand(CLI::App& app, Database& db);

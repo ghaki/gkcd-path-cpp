@@ -1,1 +1,3 @@
 build/
+cmake/
+node_modules/

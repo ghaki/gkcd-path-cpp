@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(gk_path VERSION 0.1.0 LANGUAGES CXX C)
+project(gkcd_path VERSION 0.1.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,18 @@ FetchContent_MakeAvailable(spdlog)
 
 configure_file(src/version.h.in src/version.h @ONLY)
 
+# release.cpp is regenerated on every build with the current timestamp.
+# Only that file recompiles; only its dependents relink.
+set(RELEASE_CPP ${CMAKE_CURRENT_BINARY_DIR}/src/release.cpp)
+add_custom_target(release_stamp ALL
+    COMMAND ${CMAKE_COMMAND}
+        -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/src/release.cpp.in
+        -DDST=${RELEASE_CPP}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/release_timestamp.cmake
+    BYPRODUCTS ${RELEASE_CPP}
+    COMMENT "Stamping release timestamp"
+)
+
 # SQLite amalgamation — compiled as a plain C library
 add_library(sqlite3 STATIC third_party/sqlite/sqlite3.c)
 target_include_directories(sqlite3 PUBLIC third_party/sqlite)
@@ -27,34 +39,40 @@ target_compile_definitions(sqlite3 PRIVATE
 )
 
 # Main executable
-add_executable(gk_path_mgr
-    src/cli/calculate.cpp
+add_executable(gkcd_path_manage
     src/cli/commands.cpp
-    src/cli/lookups.cpp
-    src/main_manager.cpp
+    src/cli/expand.cpp
+    src/cli/pathways.cpp
+    src/main_manage.cpp
     src/utils/database.cpp
     src/utils/expand.cpp
+    src/utils/helpers.cpp
+    ${RELEASE_CPP}
 )
-set_target_properties(gk_path_mgr PROPERTIES OUTPUT_NAME "gk-path-mgr")
-target_include_directories(gk_path_mgr PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
-target_link_libraries(gk_path_mgr PRIVATE sqlite3 spdlog::spdlog)
+set_target_properties(gkcd_path_manage PROPERTIES OUTPUT_NAME "gkcd-path-manage")
+target_include_directories(gkcd_path_manage PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
+target_link_libraries(gkcd_path_manage PRIVATE sqlite3 spdlog::spdlog)
+add_dependencies(gkcd_path_manage release_stamp)
 
 if(UNIX AND NOT APPLE)
-    target_link_libraries(gk_path_mgr PRIVATE dl pthread)
+    target_link_libraries(gkcd_path_manage PRIVATE dl pthread)
 endif()
 
-# Minimal calc executable — no spdlog, no CLI11
-add_executable(gk_path_calc
-    src/main_calculate.cpp
+# Minimal expand executable — no spdlog, no CLI11
+add_executable(gkcd_path_expand
+    src/main_expand.cpp
     src/utils/database.cpp
     src/utils/expand.cpp
+    src/utils/helpers.cpp
+    ${RELEASE_CPP}
 )
-set_target_properties(gk_path_calc PROPERTIES OUTPUT_NAME "gk-path-calc")
-target_include_directories(gk_path_calc PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
-target_link_libraries(gk_path_calc PRIVATE sqlite3)
+set_target_properties(gkcd_path_expand PROPERTIES OUTPUT_NAME "gkcd-path-expand")
+target_include_directories(gkcd_path_expand PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
+target_link_libraries(gkcd_path_expand PRIVATE sqlite3)
+add_dependencies(gkcd_path_expand release_stamp)
 
 if(UNIX AND NOT APPLE)
-    target_link_libraries(gk_path_calc PRIVATE dl pthread)
+    target_link_libraries(gkcd_path_expand PRIVATE dl pthread)
 endif()
 
 # ── Tests ────────────────────────────────────────────────────────────────────
@@ -68,19 +86,20 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(gkpath_tests
+add_executable(gkcd_path_tests
     tests/test_expand_dots.cpp
     tests/test_expand.cpp
     tests/test_format.cpp
     src/utils/database.cpp
     src/utils/expand.cpp
+    src/utils/helpers.cpp
 )
-set_target_properties(gkpath_tests PROPERTIES OUTPUT_NAME "gk-path-tests")
-target_include_directories(gkpath_tests PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
-target_link_libraries(gkpath_tests PRIVATE sqlite3 GTest::gtest_main)
+set_target_properties(gkcd_path_tests PROPERTIES OUTPUT_NAME "gkcd-path-tests")
+target_include_directories(gkcd_path_tests PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
+target_link_libraries(gkcd_path_tests PRIVATE sqlite3 GTest::gtest_main)
 if(UNIX AND NOT APPLE)
-    target_link_libraries(gkpath_tests PRIVATE dl pthread)
+    target_link_libraries(gkcd_path_tests PRIVATE dl pthread)
 endif()
 
 include(GoogleTest)
-gtest_discover_tests(gkpath_tests)
+gtest_discover_tests(gkcd_path_tests)

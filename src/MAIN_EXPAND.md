@@ -1,19 +1,19 @@
-# main_calculate: Methods
+# main_expand: Methods
 
 The purpose of this program is to mutate a user supplied path
 with alias and dot expansions.
 
-## `version(FILE* out)` — `src/main_calculate.cpp`
+## `version(FILE* out)` — `src/main_expand.cpp`
 
 - Prints `<app-name> <version>` to `out`.
 
-## `usage(FILE* out)` — `src/main_calculate.cpp`
+## `usage(FILE* out)` — `src/main_expand.cpp`
 
-- Prints `GKCD_PATH_CALC_DESCRIPTION`, then the usage/help message, to `out` (stdout for `-h`/`--help`, stderr for bad invocation).
+- Prints `GKCD_EXPAND_DESCRIPTION`, then the usage/help message, to `out` (stdout for `-h`/`--help`, stderr for bad invocation).
 
-## `main(int argc, char* argv[])` — `src/main_calculate.cpp`
+## `main(int argc, char* argv[])` — `src/main_expand.cpp`
 
-- Entry point for the `gk-path-calc` binary; expects exactly one argument.
+- Entry point for the `gkcd-expand` binary; expects exactly one argument.
 - `-h`/`--help`: prints usage to stdout, exits 0.
 - `-v`/`--version`: prints version to stdout, exits 0.
 - Any other wrong argument count: prints usage to stderr, exits 1.
