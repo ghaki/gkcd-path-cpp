@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include <sys/stat.h>
+#include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include "utils/helpers.h"
@@ -12,7 +14,11 @@ protected:
 
     void SetUp() override {
         const char* tmp = std::getenv("TMPDIR");
-        base = std::string(tmp ? tmp : "/tmp") + "/gkcd_test_mkdir_" + std::to_string(getpid());
+        std::string tmpl = std::string(tmp ? tmp : "/tmp") + "/gkcd_test_XXXXXX";
+        char buf[PATH_MAX];
+        snprintf(buf, sizeof(buf), "%s", tmpl.c_str());
+        ASSERT_NE(mkdtemp(buf), nullptr);
+        base = buf;
     }
 
     void TearDown() override {
