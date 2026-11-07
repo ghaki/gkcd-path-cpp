@@ -16,6 +16,12 @@
 | shellspec | ≥ 0.28.1 | Runs the ShellSpec test suite in `spec/` (`make test-shell`) |
 | bash | ≥ 4.0 | Shell interpreter for `scripts/gkcd-path.bash` and ShellSpec |
 
+## For coverage
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| gcovr | ≥ 7.0 | Collects gcov data and generates the HTML report (`make coverage`); install with `pip install gcovr` |
+
 ## For formatting
 
 | Name | Version | Description |
