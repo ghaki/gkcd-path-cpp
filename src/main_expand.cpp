@@ -2,7 +2,6 @@
 #include "utils/expand.h"
 #include "version.h"
 #include <cstdio>
-#include <string>
 #include <sys/stat.h>
 
 static void version(FILE* out) {
@@ -61,48 +60,14 @@ int main(int argc, char* argv[]) {
     try {
         Database db(db_file_path());
 
-        std::string expression = expand_dots(argv[1]);
-
-        std::string product;
-        if (!expression.empty() && expression[0] == '/') {
-            product = expression;
-        } else {
-            auto sep = expression.find('/');
-            std::string symbol = (sep == std::string::npos) ? expression : expression.substr(0, sep);
-            std::string rest   = (sep == std::string::npos) ? "" : expression.substr(sep);
-
-            std::string base;
-            if (symbol == "-") {
-                const char* oldpwd = std::getenv("OLDPWD");
-                if (!oldpwd) return 1;
-                base = oldpwd;
-            } else if (symbol == "~") {
-                const char* home = std::getenv("HOME");
-                if (!home) return 1;
-                base = home;
-            } else if (symbol == "^") {
-                auto top = git_toplevel(db);
-                if (!top) return 1;
-                base = *top;
-            } else {
-                struct stat st_s;
-                if (stat(expression.c_str(), &st_s) == 0 && S_ISDIR(st_s.st_mode)) {
-                    product = expression;
-                } else {
-                    auto stored = db_pathway_find(db, symbol);
-                    if (!stored) return 1;
-                    base = expand(*stored, db);
-                }
-            }
-            if (product.empty())
-                product = collapse_slashes(base + rest);
-        }
+        auto product = resolve_expression(argv[1], db);
+        if (!product) return 1;
 
         struct stat st;
-        if (stat(product.c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+        if (stat(product->c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
             return 1;
 
-        std::puts(product.c_str());
+        std::puts(product->c_str());
     } catch (...) {
         return 1;
     }

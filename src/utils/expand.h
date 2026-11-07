@@ -20,3 +20,13 @@ std::string expand_dots(const std::string& s);
 // Collapse runs of consecutive '/' into a single '/'.
 // A leading "//" is preserved (UNC/special paths); all others are collapsed.
 std::string collapse_slashes(const std::string& s);
+
+// Resolve a path expression to an absolute path product.
+// Applies expand_dots, then resolves the first component:
+//   "/" prefix  → returned as-is
+//   "-"         → $OLDPWD
+//   "~"         → $HOME
+//   "^"         → git repository root
+//   else        → filesystem stat check, then db_pathway_find + expand
+// Returns nullopt if the first component cannot be resolved.
+std::optional<std::string> resolve_expression(const std::string& expression, Database& db);

@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <optional>
 #include <string>
+#include <sys/stat.h>
 
 #include "./expand.h"
 #include "./database.h"
@@ -85,6 +86,41 @@ std::string collapse_slashes(const std::string& s) {
         result += s[i];
     }
     return result;
+}
+
+std::optional<std::string> resolve_expression(const std::string& expression, Database& db) {
+    std::string s = expand_dots(expression);
+
+    if (!s.empty() && s[0] == '/')
+        return s;
+
+    auto sep = s.find('/');
+    std::string symbol = (sep == std::string::npos) ? s : s.substr(0, sep);
+    std::string rest   = (sep == std::string::npos) ? "" : s.substr(sep);
+
+    std::string base;
+    if (symbol == "-") {
+        const char* oldpwd = std::getenv("OLDPWD");
+        if (!oldpwd) return std::nullopt;
+        base = oldpwd;
+    } else if (symbol == "~") {
+        const char* home = std::getenv("HOME");
+        if (!home) return std::nullopt;
+        base = home;
+    } else if (symbol == "^") {
+        auto top = git_toplevel(db);
+        if (!top) return std::nullopt;
+        base = *top;
+    } else {
+        struct stat st;
+        if (stat(s.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
+            return s;
+        auto stored = db_pathway_find(db, symbol);
+        if (!stored) return std::nullopt;
+        base = expand(*stored, db);
+    }
+
+    return collapse_slashes(base + rest);
 }
 
 std::string expand_dots(const std::string& s) {
