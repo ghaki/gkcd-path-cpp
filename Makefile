@@ -1,10 +1,11 @@
 BUILD_DIR    := build
 COVERAGE_DIR := build-coverage
 COVERAGE_OUT := coverage
+GCOV         ?= gcov
 
 .PHONY: all build configure setup setup-cmake \
 	test test-cpp test-shell \
-	coverage coverage-clean \
+	coverage clean-build clean-coverage \
 	pretty pretty-cpp pretty-markdown pretty-shell \
 	clean
 
@@ -38,6 +39,7 @@ coverage:
 	ctest --test-dir $(COVERAGE_DIR) --output-on-failure
 	mkdir -p $(COVERAGE_OUT)
 	gcovr -r . $(COVERAGE_DIR) \
+	      --gcov-executable $(GCOV) \
 	      --exclude '.*third_party.*' \
 	      --exclude '.*_deps.*' \
 	      --exclude '.*tests/.*' \
@@ -45,8 +47,9 @@ coverage:
 	      --print-summary
 	@echo "Report: $(COVERAGE_OUT)/index.html"
 
-coverage-clean:
+clean: clean-coverage
+clean-coverage:
 	rm -rf $(COVERAGE_DIR) $(COVERAGE_OUT)
 
-clean:
-	rm -rf $(BUILD_DIR) $(COVERAGE_DIR) $(COVERAGE_OUT)
+clean-build:
+	rm -rf $(BUILD_DIR)
