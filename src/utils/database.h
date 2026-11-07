@@ -25,4 +25,4 @@ private:
 std::string db_file_path();
 std::optional<std::string> db_pathway_find(Database& db, const std::string& symbol);
 std::optional<std::string> db_command_find(Database& db, const std::string& symbol);
-std::optional<std::string> db_command_run(Database& db, const std::string& symbol);
+std::optional<std::string> run_db_command(Database& db, const std::string& symbol);

@@ -51,7 +51,7 @@
 - Returns `std::nullopt` if not found or if the query fails.
 - Returns the raw command string (not yet executed) on success.
 
-## `db_command_run(Database& db, const std::string& symbol)` — `src/utils/database.cpp`
+## `run_db_command(Database& db, const std::string& symbol)` — `src/utils/database.cpp`
 
 - Calls `db_command_find` to look up the command expression, then shells out via `capture_command_stdout` and returns the trimmed output.
 - Returns `std::nullopt` if the symbol is not found, the shell command exits non-zero, or capture fails.

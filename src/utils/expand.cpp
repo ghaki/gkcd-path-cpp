@@ -7,7 +7,7 @@
 
 
 std::optional<std::string> git_toplevel(Database& db) {
-    return db_command_run(db, "git:top");
+    return run_db_command(db, "git:top");
 }
 
 static bool is_name_start(char c) {
@@ -36,7 +36,7 @@ std::string expand(const std::string& s, Database& db) {
             auto close = s.find('}', i + 2);
             if (close == std::string::npos) { result += s[i++]; continue; }
             std::string alias = s.substr(i + 2, close - (i + 2));
-            auto val = db_command_run(db, alias);
+            auto val = run_db_command(db, alias);
             result += val ? *val : s.substr(i, close - i + 1);
             i = close + 1;
             continue;

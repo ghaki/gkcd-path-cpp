@@ -117,7 +117,7 @@ std::optional<std::string> db_command_find(Database& db, const std::string& symb
     return result;
 }
 
-std::optional<std::string> db_command_run(Database& db, const std::string& symbol) {
+std::optional<std::string> run_db_command(Database& db, const std::string& symbol) {
     std::optional<std::string> cmd = db_command_find(db, symbol);
     if (!cmd) return std::nullopt;
     return capture_command_stdout(*cmd);
