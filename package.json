@@ -1,6 +1,6 @@
 {
   "name": "gkcd-path-cpp",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "change directory symbolic expression expander",
   "directories": {
     "test": "tests"
