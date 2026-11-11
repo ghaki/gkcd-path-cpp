@@ -9,6 +9,10 @@
 | make           | —       | Thin wrapper around cmake; provides `build`, `test`, `clean`, and `pretty` targets                            |
 | git            | —       | Required by cmake `FetchContent` to clone spdlog and GoogleTest at configure time                             |
 
+These should be be installed using your system package manager.  (e.g. `apt install git`, `brew install git`)
+
+**Usage:**
+
 ```sh
 make configure
 make build
@@ -20,6 +24,8 @@ make build
 | :-------- | :------- | :----------------------------------------------------------- |
 | shellspec | ≥ 0.28.1 | Runs the ShellSpec test suite in `spec/` (`make test-shell`) |
 | bash      | ≥ 4.0    | Shell interpreter for `scripts/gkcd-path.bash` and ShellSpec |
+
+**Usage:**
 
 ```sh
 make test-shell
@@ -34,23 +40,45 @@ make test-shell
 
 Coverage is compiler-agnostic. The `GCOV` Makefile variable selects the tool gcovr calls (default `gcov`):
 
+**Usage:**
+
 ```sh
 make coverage                        # GCC
 make coverage GCOV="llvm-cov gcov"   # Clang
 ```
 
-## C++ Formatting (Optional)
+## Documentation (Optional)
+
+| Name    | Version | Description                                                           |
+| :------ | :------ | :-------------------------------------------------------------------- |
+| doxygen | —       | Generates HTML docs from `///` comments in source files (`make docs`) |
+
+Install via your system package manager (e.g. `apt install doxygen`, `brew install doxygen`).
+Configuration is in `Doxyfile`; output goes to `docs/html/index.html`.
+
+```sh
+make docs        # generate HTML docs
+make clean-docs  # remove docs/
+```
+
+## Code and Document Formatting (Optional)
 
 | Name          | Version | Description                                                                           |
 | :------------ | :------ | :------------------------------------------------------------------------------------ |
 | clang-format  | —       | Formats C++ source files using the Chromium style (`make pretty-cpp`)                 |
+| prettier      | —       | See "NodeJS Package" section |
 
-Install via your system package manager (e.g. `apt install clang-format`, `brew install clang-format`).
+**Tool clang-format:**
+
+Install `clang-format` via your system package manager (e.g. `apt install clang-format`, `brew install clang-format`).
 The style is passed on the command line (`--style=Chromium`); no `.clang-format` file is needed.
 
+**Usage:**
+
 ```sh
-make pretty-cpp   # format all *.cpp and *.h under src/ and tests/
-make pretty       # format C++ and Markdown together
+make pretty-cpp       # format all *.cpp and *.h under src/ and tests/
+make pretty-markdown  # format all *.md files
+make pretty           # format C++ and Markdown together
 ```
 
 ## NodeJS Packages (Optional)
@@ -61,6 +89,8 @@ make pretty       # format C++ and Markdown together
 | npm      | —       | Installs dev dependencies (`npm install`); used by `make pretty`          |
 | prettier | 3.9.10  | Formats Markdown files (`make pretty-markdown`); pinned in `package.json` |
 
+**Usage:**
+
 ```sh
 npm install --include=dev
 ```
@@ -70,6 +100,8 @@ npm install --include=dev
 | Name            | Version | Description                                                                                                   |
 | :-------------- | :------ | :------------------------------------------------------------------------------------------------------------ |
 | bump-my-version | —       | Updates the version string in `CMakeLists.txt` and `package.json`; install with `pip install bump-my-version` |
+
+**Usage:**
 
 ```sh
 bump-my-version bump patch   # 0.1.0 → 0.1.1

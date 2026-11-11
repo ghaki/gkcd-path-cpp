@@ -1,3 +1,6 @@
+/// @file
+/// @brief CLI11 subcommand registrations for the `pathway` group
+///        (set, get, list, remove) and the compact-form parser.
 #include <spdlog/spdlog.h>
 #include <cstdio>
 #include <cstdlib>
@@ -17,16 +20,22 @@ namespace {
 // set helpers
 // ---------------------------------------------------------------------------
 
+/// One row from the `path_lookups` table.
 struct PathwayRow {
-  std::string symbol, description, expression;
+  std::string symbol;      ///< Short identifier for the pathway.
+  std::string description; ///< Human-readable label.
+  std::string expression;  ///< Stored (unexpanded) path expression.
 };
 
+/// Strips surrounding double-quotes from @p s if present; returns @p s as-is otherwise.
 std::string strip_quotes(const std::string& s) {
   if (s.size() >= 2 && s.front() == '"' && s.back() == '"')
     return s.substr(1, s.size() - 2);
   return s;
 }
 
+/// Parses the compact `set` form: `<symbol>:<desc>=<expr>` or
+/// `<symbol>:"<desc>"=<expr>`. Returns nullopt if the string doesn't match.
 std::optional<PathwayRow> parse_compact(const std::string& arg) {
   auto colon = arg.find(':');
   if (colon == std::string::npos || colon == 0)
@@ -60,6 +69,11 @@ std::optional<PathwayRow> parse_compact(const std::string& arg) {
   return PathwayRow{symbol, description, expression};
 }
 
+/// Executes the upsert/update logic for `pathway set`.
+/// If @p compact is non-empty it is parsed first; otherwise @p symbol,
+/// @p description, and @p expression are used directly.
+/// Both description and expression → upsert. One field only → update (exits 1
+/// if the row is missing). Neither → throws.
 void cli_do_pathway_set(Database& db,
                         const std::string& compact,
                         const std::string& symbol,
@@ -117,6 +131,9 @@ void cli_do_pathway_set(Database& db,
 // get
 // ---------------------------------------------------------------------------
 
+/// Prints symbol, description, and expression for @p symbol.
+/// If @p raw is false the expression is passed through expand() first.
+/// Exits 1 if the symbol is not found.
 void cli_do_pathway_get(Database& db, const std::string& symbol, bool raw) {
   const char* sql =
       "SELECT symbol, description, expression FROM path_lookups WHERE symbol = "
@@ -149,11 +166,8 @@ void cli_do_pathway_get(Database& db, const std::string& symbol, bool raw) {
 // list helpers
 // ---------------------------------------------------------------------------
 
-struct Row {
-  std::string symbol, description, expression;
-};
-
-std::vector<Row> fetch_all(Database& db) {
+/// Fetches all rows from the `path_lookups` table, ordered by symbol.
+std::vector<PathwayRow> fetch_all(Database& db) {
   const char* sql =
       "SELECT symbol, description, expression FROM path_lookups ORDER BY "
       "symbol;";
@@ -163,7 +177,7 @@ std::vector<Row> fetch_all(Database& db) {
     throw std::runtime_error(std::string("prepare: ") +
                              sqlite3_errmsg(db.handle()));
 
-  std::vector<Row> rows;
+  std::vector<PathwayRow> rows;
   while (sqlite3_step(stmt) == SQLITE_ROW) {
     rows.push_back({
         reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)),
@@ -175,7 +189,8 @@ std::vector<Row> fetch_all(Database& db) {
   return rows;
 }
 
-void print_table(const std::vector<Row>& rows, bool raw, Database& db) {
+/// Prints @p rows as an ASCII table. Expands expressions unless @p raw is true.
+void print_table(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
   std::printf("%-20s  %-30s  %s\n", "SYMBOL", "DESCRIPTION",
               "PATHWAY EXPRESSION");
   std::printf("%-20s  %-30s  %s\n", "------", "-----------",
@@ -191,7 +206,8 @@ void print_table(const std::vector<Row>& rows, bool raw, Database& db) {
   }
 }
 
-void print_csv(const std::vector<Row>& rows, bool raw, Database& db) {
+/// Prints @p rows as CSV (symbol,description,expression header + data rows).
+void print_csv(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
   std::puts("symbol,description,expression");
   for (const auto& r : rows) {
     std::string product = raw ? r.expression : expand(r.expression, db);
@@ -200,7 +216,8 @@ void print_csv(const std::vector<Row>& rows, bool raw, Database& db) {
   }
 }
 
-void print_json(const std::vector<Row>& rows, bool raw, Database& db) {
+/// Prints @p rows as a JSON array of objects with symbol, description, and expression keys.
+void print_json(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
   std::puts("[");
   for (size_t i = 0; i < rows.size(); ++i) {
     const auto& r = rows[i];
@@ -214,7 +231,8 @@ void print_json(const std::vector<Row>& rows, bool raw, Database& db) {
   std::puts("]");
 }
 
-void print_yaml(const std::vector<Row>& rows, bool raw, Database& db) {
+/// Prints @p rows as a YAML sequence of mappings with symbol, description, and expression keys.
+void print_yaml(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
   for (const auto& r : rows) {
     std::string product = raw ? r.expression : expand(r.expression, db);
     std::printf(
@@ -224,6 +242,8 @@ void print_yaml(const std::vector<Row>& rows, bool raw, Database& db) {
   }
 }
 
+/// Fetches all pathway rows and prints them in @p format (table, csv, json, yaml).
+/// Expands expressions unless @p raw is true.
 void cli_do_pathway_list(Database& db, const std::string& format, bool raw) {
   auto rows = fetch_all(db);
   if (format == "csv")
@@ -240,6 +260,8 @@ void cli_do_pathway_list(Database& db, const std::string& format, bool raw) {
 // remove
 // ---------------------------------------------------------------------------
 
+/// Deletes the row for @p symbol from `path_lookups`.
+/// Exits 1 if the symbol is not found; prints a confirmation on success.
 void cli_do_pathway_remove(Database& db, const std::string& symbol) {
   db.exec_params("DELETE FROM path_lookups WHERE symbol = ?;",
                  {symbol.c_str()});
@@ -259,6 +281,7 @@ void cli_do_pathway_remove(Database& db, const std::string& symbol) {
 void cli_add_pathway_set(CLI::App& app, Database& db) {
   auto* cmd = app.add_subcommand("set", "Create or update a Path Expansion");
 
+  /// Captured CLI option values for the `set` subcommand.
   struct SetState {
     std::string first_pos, compact, symbol, description, expression;
   };
@@ -290,6 +313,7 @@ void cli_add_pathway_get(CLI::App& app, Database& db) {
   auto* cmd = app.add_subcommand("get", "Get a path lookup by symbol");
   cmd->alias("show");
 
+  /// Captured CLI option values for the `get` subcommand.
   struct GetState {
     std::string symbol;
     bool raw = false, expanded = false;
@@ -311,6 +335,7 @@ void cli_add_pathway_list(CLI::App& app, Database& db) {
   auto* cmd = app.add_subcommand("list", "List all Pathway Expansions");
   cmd->alias("ls");
 
+  /// Captured CLI option values for the `list` subcommand.
   struct ListState {
     std::string format = "table", output;
     bool json = false, csv = false, yaml = false, raw = false, expanded = false;

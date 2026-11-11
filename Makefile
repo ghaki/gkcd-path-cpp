@@ -6,6 +6,7 @@ GCOV         ?= gcov
 .PHONY: all build configure setup setup-cmake \
 	test test-cpp test-shell \
 	coverage clean-build clean-coverage \
+	docs clean-docs \
 	pretty pretty-cpp pretty-markdown \
 	clean
 
@@ -61,7 +62,15 @@ coverage:
 	@echo "Report: $(COVERAGE_OUT)/index.html"
 
 #---------------------------------------------------------------------------
-clean: clean-coverage
+docs:
+	doxygen Doxyfile
+	@echo "Docs: docs/html/index.html"
+
+clean-docs:
+	rm -rf docs/
+
+#---------------------------------------------------------------------------
+clean: clean-coverage clean-docs
 clean-coverage:
 	rm -rf $(COVERAGE_DIR) $(COVERAGE_OUT)
 

@@ -1,3 +1,5 @@
+/// @file
+/// @brief CLI11 subcommand registration for `calculate` (alias `calc`).
 #include <cstdio>
 #include <memory>
 #include <string>

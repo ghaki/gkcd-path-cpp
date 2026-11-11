@@ -1,3 +1,6 @@
+/// @file
+/// @brief Database RAII wrapper and free-function helpers (db_file_path,
+///        db_pathway_find, db_command_find, run_db_command).
 #include <sys/stat.h>
 #include <cstdio>
 #include <cstdlib>

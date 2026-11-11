@@ -21,11 +21,11 @@ Expressions support environment variables (`$HOME/src`), dot expansion
 
 ## Components
 
-| Component | Description |
-|---|---|
-| `gkcd-path-manage` | Manages pathways and commands in a SQLite database |
-| `gkcd-path-expand` | Resolves a pathway expression to an absolute directory path |
-| `scripts/gkcd-path.bash` / `.zsh` | Shell wrapper; source to get the `gkcd` function |
+| Component                         | Description                                                 | Help Link                            |
+| --------------------------------- | ----------------------------------------------------------- | ------------------------------------ |
+| `gkcd-path-manage`                | Manages pathways and commands in a SQLite database          | `src/main_manage.cpp`                |
+| `gkcd-path-expand`                | Resolves a pathway expression to an absolute directory path | `src/main_expand.cpp`                |
+| `scripts/gkcd-path.bash` / `.zsh` | Shell wrapper; source to get the `gkcd` function            | [GKCD_PATH](./scripts/GKCD_PATH.md) |
 
 ## Setup
 

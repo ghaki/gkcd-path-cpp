@@ -1,13 +1,19 @@
+/// @file
+/// @brief Entry point for gkcd-path-expand: resolves a path expression to an
+///        accessible directory and prints it, or exits 1 silently on failure.
 #include <sys/stat.h>
 #include <cstdio>
 #include "utils/database.h"
 #include "utils/expand.h"
 #include "version.h"
 
+/// Prints "<program-name> <version>" to @p out.
 static void version(FILE* out) {
   std::fprintf(out, "%s %s\n", GKCD_EXPAND_PROGRAM, GKCD_COMMON_VERSION);
 }
 
+/// Prints the usage/help message to @p out.
+/// Pass stdout for -h/--help; pass stderr for bad-invocation paths.
 static void usage(FILE* out) {
   std::fprintf(out, "%s\n", GKCD_EXPAND_DESCRIPTION);
   std::fprintf(out, "Usage: %s <expression>\n", GKCD_EXPAND_PROGRAM);
@@ -43,6 +49,13 @@ static void usage(FILE* out) {
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM);
 }
 
+/// Entry point for the gkcd-path-expand binary.
+/// Expects exactly one argument (the path expression).
+/// -h/--help prints usage to stdout and exits 0.
+/// -v/--version prints the version string and exits 0.
+/// Delegates resolution to resolve_expression(); exits 1 on nullopt.
+/// Verifies the resolved path is an accessible directory; exits 1 if not.
+/// All exceptions are caught and exit 1 silently.
 int main(int argc, char* argv[]) {
   if (argc != 2) {
     usage(stderr);

@@ -1,3 +1,6 @@
+/// @file
+/// @brief Entry point for gkcd-path-manage: CLI dispatcher for the pathway,
+///        command, calculate, version, and help subcommands.
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
@@ -11,6 +14,17 @@
 #include "utils/database.h"
 #include "version.h"
 
+/// Entry point for the gkcd-path-manage binary.
+/// Reads $GKCD_LOG_FILE to route spdlog output; falls back to stderr color
+/// sink. Reads $GKCD_LOG_LEVEL then $LOG_LEVEL for the log level; defaults to
+/// warn. Opens the database via db_file_path() and registers subcommands:
+///   - calculate (alias calc): resolve a path expression
+///   - pathway   (alias path): set, get, list, remove
+///   - command   (aliases cmd, commands): list, get, remove
+///   - version: print the app name and version string
+///   - help: print the root-level CLI help to stdout
+/// Prints help to stderr and exits 1 if invoked with no arguments.
+/// Catches std::exception and logs via spdlog before exiting 1.
 int main(int argc, char* argv[]) {
   {
     const char* log_file = std::getenv("GKCD_LOG_FILE");

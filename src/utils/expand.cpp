@@ -1,3 +1,6 @@
+/// @file
+/// @brief Path expression utilities: expand, expand_dots, collapse_slashes,
+///        resolve_expression, and git_toplevel.
 #include <sys/stat.h>
 #include <cstdlib>
 #include <optional>
@@ -10,10 +13,12 @@ std::optional<std::string> git_toplevel(Database& db) {
   return run_db_command(db, "git:top");
 }
 
+/// Returns true if @p c is a valid first character of an env-var name (letter or `_`).
 static bool is_name_start(char c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
+/// Returns true if @p c is a valid non-first character of an env-var name (letter, digit, or `_`).
 static bool is_name_char(char c) {
   return is_name_start(c) || (c >= '0' && c <= '9');
 }

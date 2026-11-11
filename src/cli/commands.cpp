@@ -1,3 +1,6 @@
+/// @file
+/// @brief CLI11 subcommand registrations for the `command` group
+///        (list, get, remove).
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -12,10 +15,14 @@
 
 namespace {
 
+/// One row from the `commands` table.
 struct CommandRow {
-  std::string symbol, description, expression;
+  std::string symbol;      ///< Short identifier used to invoke the command.
+  std::string description; ///< Human-readable label.
+  std::string expression;  ///< The shell command expression.
 };
 
+/// Fetches all rows from the `commands` table, ordered by symbol.
 std::vector<CommandRow> fetch_all(Database& db) {
   const char* sql =
       "SELECT symbol, description, expression FROM commands ORDER BY symbol;";
@@ -35,6 +42,7 @@ std::vector<CommandRow> fetch_all(Database& db) {
   return rows;
 }
 
+/// Prints @p rows as an ASCII table.
 void print_table(const std::vector<CommandRow>& rows) {
   std::printf("%-20s  %-30s  %s\n", "SYMBOL", "DESCRIPTION",
               "COMMAND EXPRESSION");
@@ -50,6 +58,7 @@ void print_table(const std::vector<CommandRow>& rows) {
   }
 }
 
+/// Prints @p rows as CSV (symbol,description,expression header + data rows).
 void print_csv(const std::vector<CommandRow>& rows) {
   std::puts("symbol,description,expression");
   for (const auto& row : rows) {
@@ -59,6 +68,7 @@ void print_csv(const std::vector<CommandRow>& rows) {
   }
 }
 
+/// Prints @p rows as a JSON array of objects with symbol, description, and expression keys.
 void print_json(const std::vector<CommandRow>& rows) {
   for (size_t idx = 0; idx < rows.size(); ++idx) {
     const auto& row = rows[idx];
@@ -73,6 +83,7 @@ void print_json(const std::vector<CommandRow>& rows) {
   std::puts("]");
 }
 
+/// Prints @p rows as a YAML sequence of mappings with symbol, description, and expression keys.
 void print_yaml(const std::vector<CommandRow>& rows) {
   for (const auto& row : rows) {
     std::printf(
@@ -82,6 +93,7 @@ void print_yaml(const std::vector<CommandRow>& rows) {
   }
 }
 
+/// Fetches all command rows and prints them in @p format (table, csv, json, yaml).
 void do_command_list(Database& db, const std::string& format) {
   auto rows = fetch_all(db);
   if (format == "csv")
@@ -94,6 +106,8 @@ void do_command_list(Database& db, const std::string& format) {
     print_table(rows);
 }
 
+/// Prints symbol, description, and expression for @p symbol.
+/// Exits 1 if the symbol is not found.
 void do_command_get(Database& db, const std::string& symbol) {
   const char* sql =
       "SELECT symbol, description, expression FROM commands WHERE symbol = ?;";
@@ -116,6 +130,8 @@ void do_command_get(Database& db, const std::string& symbol) {
   sqlite3_finalize(stmt);
 }
 
+/// Deletes the row for @p symbol from `commands`.
+/// Exits 1 if the symbol is not found; prints a confirmation on success.
 void do_command_remove(Database& db, const std::string& symbol) {
   db.exec_params("DELETE FROM commands WHERE symbol = ?;", {symbol.c_str()});
   if (sqlite3_changes(db.handle()) == 0) {
@@ -136,6 +152,7 @@ void cli_add_command_list(CLI::App& app, Database& db) {
   cmd->alias("ls");
   cmd->alias("dump");
 
+  /// Captured CLI option values for the `list` subcommand.
   struct ListState {
     std::string format = "table", output;
     bool csv = false, json = false, yaml = false;

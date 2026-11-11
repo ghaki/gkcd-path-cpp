@@ -1,3 +1,6 @@
+/// @file
+/// @brief Shell capture helper (capture_command_stdout) and recursive
+///        directory creation helper (mkdir_p).
 #include <sqlite3.h>
 #include <sys/stat.h>
 #include <optional>
