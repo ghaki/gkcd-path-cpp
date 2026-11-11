@@ -97,19 +97,23 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 add_executable(gkcd_path_tests
+    tests/test_cli.cpp
     tests/test_database.cpp
     tests/test_expand_dots.cpp
     tests/test_expand.cpp
     tests/test_format.cpp
     tests/test_helpers.cpp
     tests/test_resolve.cpp
+    src/cli/commands.cpp
+    src/cli/expand.cpp
+    src/cli/pathways.cpp
     src/utils/database.cpp
     src/utils/expand.cpp
     src/utils/helpers.cpp
 )
 set_target_properties(gkcd_path_tests PROPERTIES OUTPUT_NAME "gkcd-path-tests")
 target_include_directories(gkcd_path_tests PRIVATE src third_party ${CMAKE_CURRENT_BINARY_DIR}/src)
-target_link_libraries(gkcd_path_tests PRIVATE sqlite3 GTest::gtest_main)
+target_link_libraries(gkcd_path_tests PRIVATE sqlite3 spdlog::spdlog GTest::gtest_main)
 if(UNIX AND NOT APPLE)
     target_link_libraries(gkcd_path_tests PRIVATE dl pthread)
 endif()
