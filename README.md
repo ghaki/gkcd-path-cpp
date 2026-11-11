@@ -56,17 +56,18 @@ gkcd -M <args>        Pass arguments directly to gkcd-path-manage
 ## Building and testing
 
 ```sh
+make setup      # install npm dev dependencies
+make configure  # cmake configure (run once; build does it automatically)
 make            # build
 make test       # C++ (GoogleTest) + shell (ShellSpec)
 make test-cpp   # C++ tests only
 make test-shell # ShellSpec tests only
-make clean      # remove build/
+make coverage   # C++ coverage report in coverage/  (requires COVERAGE build)
+make coverage GCOV="llvm-cov gcov"  # same, using Clang
+make pretty     # format Markdown with prettier
+make clean      # remove build/, build-coverage/, coverage/
+make clean-build     # remove build/ only
+make clean-coverage  # remove build-coverage/ and coverage/ only
 ```
 
-## Development Requirements
-
-| package | explanation |
-| :------ | :---------- |
-| cmake   | needed for C++ executable building |
-| make    | needed for common dev tasks: eg, clean |
-| npm     | needed for dev tasks: eg, prettier |
+See [BUILD.md](BUILD.md) for the full list of tool requirements.

@@ -38,6 +38,22 @@ make coverage GCOV="llvm-cov gcov"   # Clang
 | npm | — | Installs dev dependencies (`npm install`); used by `make pretty` |
 | prettier | 3.9.10 | Formats Markdown files (`make pretty-markdown`); pinned in `package.json` |
 
+## For version bumping
+
+| Name | Version | Description |
+| :--- | :------ | :---------- |
+| bump-my-version | — | Updates the version string in `CMakeLists.txt` and `package.json`; install with `pip install bump-my-version` |
+
+Usage:
+
+```sh
+bump-my-version bump patch   # 0.1.0 → 0.1.1
+bump-my-version bump minor   # 0.1.0 → 0.2.0
+bump-my-version bump major   # 0.1.0 → 1.0.0
+```
+
+Configuration is in `.bumpversion.toml`. Each bump commits and tags the repo.
+
 ## Vendored (no install required)
 
 | Name | Version | Description |
