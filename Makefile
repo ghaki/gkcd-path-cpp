@@ -12,22 +12,31 @@ GCOV         ?= gcov
 
 all: build
 
+#---------------------------------------------------------------------------
 configure: setup
 setup: setup-cmake
 setup-cmake:
 	cmake -S . -B $(BUILD_DIR)
 
-pretty: pretty-cpp pretty-markdown
-
-pretty-cpp:
-	find src tests -name '*.cpp' -o -name '*.h' | xargs clang-format --style=Chromium -i
-
-pretty-markdown:
-	npx prettier -w README.md GLOSSARY.md
-
 build: setup
 	cmake --build $(BUILD_DIR)
 
+#---------------------------------------------------------------------------
+PRETTY_CPP := clang-format --style=Chromium -i
+PRETTY_MD := npx prettier -w
+
+pretty: pretty-cpp pretty-markdown
+
+pretty-cpp:
+	find src tests \( -name '*.cpp' -o -name '*.h' \) -print0 \
+		| xargs -0 -- $(PRETTY_CPP)
+
+pretty-markdown:
+	$(PRETTY_MD) *.md
+	find src -name '*.md' -print0 \
+		| xargs -0 -- $(PRETTY_MD)
+
+#---------------------------------------------------------------------------
 test: test-cpp test-shell
 
 test-cpp:
@@ -36,6 +45,7 @@ test-cpp:
 test-shell:
 	shellspec
 
+#---------------------------------------------------------------------------
 coverage:
 	cmake -S . -B $(COVERAGE_DIR) -DCOVERAGE=ON
 	cmake --build $(COVERAGE_DIR)
@@ -50,6 +60,7 @@ coverage:
 	      --print-summary
 	@echo "Report: $(COVERAGE_OUT)/index.html"
 
+#---------------------------------------------------------------------------
 clean: clean-coverage
 clean-coverage:
 	rm -rf $(COVERAGE_DIR) $(COVERAGE_OUT)
