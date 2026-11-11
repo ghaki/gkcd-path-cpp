@@ -6,7 +6,7 @@ GCOV         ?= gcov
 .PHONY: all build configure setup setup-cmake \
 	test test-cpp test-shell \
 	coverage clean-build clean-coverage \
-	pretty pretty-cpp pretty-markdown pretty-shell \
+	pretty pretty-cpp pretty-markdown \
 	clean
 
 
@@ -17,7 +17,10 @@ setup: setup-cmake
 setup-cmake:
 	cmake -S . -B $(BUILD_DIR)
 
-pretty: pretty-cpp pretty-markdown pretty-shell
+pretty: pretty-cpp pretty-markdown
+
+pretty-cpp:
+	find src tests -name '*.cpp' -o -name '*.h' | xargs clang-format --style=Chromium -i
 
 pretty-markdown:
 	npx prettier -w README.md GLOSSARY.md

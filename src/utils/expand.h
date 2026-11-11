@@ -29,4 +29,5 @@ std::string collapse_slashes(const std::string& s);
 //   "^"         → git repository root
 //   else        → filesystem stat check, then db_pathway_find + expand
 // Returns nullopt if the first component cannot be resolved.
-std::optional<std::string> resolve_expression(const std::string& expression, Database& db);
+std::optional<std::string> resolve_expression(const std::string& expression,
+                                              Database& db);
