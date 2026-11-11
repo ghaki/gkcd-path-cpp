@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <sys/stat.h>
@@ -114,4 +115,45 @@ TEST_F(DbFilePathTest, ThrowsWhenParentDirCannotBeCreated) {
 
     setenv("GKCD_DATABASE", (blocker + "/sub/my.db").c_str(), 1);
     EXPECT_THROW(db_file_path(), std::runtime_error);
+}
+
+// ── Database::exec() error path ───────────────────────────────────────────────
+
+TEST(DatabaseExec, ThrowsOnSqlError) {
+    Database db{":memory:"};
+    EXPECT_THROW(db.exec("THIS IS NOT VALID SQL;;;"), std::runtime_error);
+}
+
+TEST(DatabaseExec, ThrowsOnConstraintViolation) {
+    Database db{":memory:"};
+    db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT NOT NULL UNIQUE);");
+    db.exec("INSERT INTO t VALUES (1, 'a');");
+    EXPECT_THROW(db.exec("INSERT INTO t VALUES (1, 'a');"), std::runtime_error);
+}
+
+// ── Database::exec_params() error paths ──────────────────────────────────────
+
+TEST(DatabaseExecParams, ThrowsOnInvalidSql) {
+    Database db{":memory:"};
+    EXPECT_THROW(db.exec_params("NOT SQL AT ALL", {}), std::runtime_error);
+}
+
+TEST(DatabaseExecParams, ThrowsWhenStepReturnsRow) {
+    // exec_params expects SQLITE_DONE; a bare SELECT returns SQLITE_ROW.
+    Database db{":memory:"};
+    EXPECT_THROW(db.exec_params("SELECT 1;", {}), std::runtime_error);
+}
+
+// ── db_command_find / db_pathway_find prepare-fail paths ─────────────────────
+
+TEST(DbCommandFind, ReturnsNulloptWhenTableMissing) {
+    Database db{":memory:"};
+    db.exec("DROP TABLE commands;");
+    EXPECT_FALSE(db_command_find(db, "git:top").has_value());
+}
+
+TEST(DbPathwayFind, ReturnsNulloptWhenTableMissing) {
+    Database db{":memory:"};
+    db.exec("DROP TABLE path_lookups;");
+    EXPECT_FALSE(db_pathway_find(db, "dl").has_value());
 }
