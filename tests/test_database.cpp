@@ -1,0 +1,117 @@
+#include <gtest/gtest.h>
+#include <climits>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "utils/database.h"
+
+static bool is_dir(const std::string& path) {
+    struct stat st;
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+class DbFilePathTest : public ::testing::Test {
+protected:
+    std::string tmpdir_;
+
+    void SetUp() override {
+        const char* tmp = std::getenv("TMPDIR");
+        char buf[PATH_MAX];
+        snprintf(buf, sizeof(buf), "%s/gkcd_dbtest_XXXXXX", tmp ? tmp : "/tmp");
+        ASSERT_NE(mkdtemp(buf), nullptr);
+        tmpdir_ = buf;
+
+        // Save and clear env vars that db_file_path() reads.
+        save_env("GKCD_DATABASE");
+        save_env("HOME");
+        unsetenv("GKCD_DATABASE");
+    }
+
+    void TearDown() override {
+        restore_env("GKCD_DATABASE");
+        restore_env("HOME");
+        // Remove temp tree created during the test.
+        std::string cmd = "rm -rf " + tmpdir_;
+        (void)system(cmd.c_str());
+    }
+
+private:
+    struct SavedVar { std::string value; bool was_set = false; };
+    std::map<std::string, SavedVar> saved_;
+
+    void save_env(const char* name) {
+        SavedVar sv;
+        if (const char* v = std::getenv(name)) { sv.value = v; sv.was_set = true; }
+        saved_[name] = sv;
+    }
+    void restore_env(const char* name) {
+        auto it = saved_.find(name);
+        if (it == saved_.end()) return;
+        if (it->second.was_set) setenv(name, it->second.value.c_str(), 1);
+        else unsetenv(name);
+    }
+};
+
+// ── GKCD_DATABASE env var ─────────────────────────────────────────────────────
+
+TEST_F(DbFilePathTest, UsesGkcdDatabaseEnvVar) {
+    std::string db_path = tmpdir_ + "/custom.db";
+    setenv("GKCD_DATABASE", db_path.c_str(), 1);
+
+    EXPECT_EQ(db_file_path(), db_path);
+    EXPECT_TRUE(is_dir(tmpdir_));
+}
+
+TEST_F(DbFilePathTest, GkcdDatabaseCreatesNestedParentDir) {
+    std::string db_path = tmpdir_ + "/a/b/c/my.db";
+    setenv("GKCD_DATABASE", db_path.c_str(), 1);
+
+    EXPECT_EQ(db_file_path(), db_path);
+    EXPECT_TRUE(is_dir(tmpdir_ + "/a/b/c"));
+}
+
+TEST_F(DbFilePathTest, GkcdDatabaseWithNoSlashNeedNoMkdir) {
+    // A bare filename has no parent dir to create; function just returns it.
+    setenv("GKCD_DATABASE", "bare.db", 1);
+    EXPECT_EQ(db_file_path(), "bare.db");
+}
+
+// ── HOME fallback ─────────────────────────────────────────────────────────────
+
+TEST_F(DbFilePathTest, FallsBackToHomeDotLocalState) {
+    setenv("HOME", tmpdir_.c_str(), 1);
+
+    EXPECT_EQ(db_file_path(), tmpdir_ + "/.local/state/gkcd-paths.db");
+    EXPECT_TRUE(is_dir(tmpdir_ + "/.local/state"));
+}
+
+TEST_F(DbFilePathTest, FallsBackToDotWhenHomeUnset) {
+    unsetenv("HOME");
+
+    // Redirect "." to tmpdir so we don't litter the real CWD.
+    char old_cwd[PATH_MAX];
+    ASSERT_NE(getcwd(old_cwd, sizeof(old_cwd)), nullptr);
+    ASSERT_EQ(chdir(tmpdir_.c_str()), 0);
+
+    EXPECT_EQ(db_file_path(), "./.local/state/gkcd-paths.db");
+    EXPECT_TRUE(is_dir("./.local/state"));
+
+    chdir(old_cwd);
+}
+
+// ── mkdir_p failure ───────────────────────────────────────────────────────────
+
+TEST_F(DbFilePathTest, ThrowsWhenParentDirCannotBeCreated) {
+    // Plant a regular file where mkdir_p would need to create a directory.
+    std::string blocker = tmpdir_ + "/notadir";
+    FILE* f = fopen(blocker.c_str(), "w");
+    ASSERT_NE(f, nullptr);
+    fclose(f);
+
+    setenv("GKCD_DATABASE", (blocker + "/sub/my.db").c_str(), 1);
+    EXPECT_THROW(db_file_path(), std::runtime_error);
+}

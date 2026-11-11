@@ -97,6 +97,7 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 add_executable(gkcd_path_tests
+    tests/test_database.cpp
     tests/test_expand_dots.cpp
     tests/test_expand.cpp
     tests/test_format.cpp
