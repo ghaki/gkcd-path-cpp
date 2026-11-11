@@ -8,8 +8,8 @@
 #include "./database.h"
 
 /// Runs the command stored under the "git:top" alias and returns its output.
-/// Returns nullopt if the alias is missing or the command fails (e.g. not in a
-/// git repo).
+/// Returns nullopt if the alias is missing or the command fails
+/// (e.g. not in a git repo).
 std::optional<std::string> git_toplevel(Database& db);
 
 /// Expands tokens in @p s using the database and process environment:
@@ -22,8 +22,11 @@ std::optional<std::string> git_toplevel(Database& db);
 std::string expand(const std::string& s, Database& db);
 
 /// Converts runs of 3+ consecutive dots to an equivalent ../.. chain.
-///   "..."  → "../.."
-///   "...." → "../../.."
+///
+///   - "..."  → "../.."
+///   - "...." → "../../.."
+///   - etc
+///
 /// Single "." and ".." are passed through unchanged.
 /// Operates purely on the string; does not access the filesystem or database.
 std::string expand_dots(const std::string& s);

@@ -50,9 +50,11 @@ static void usage(FILE* out) {
 }
 
 /// Entry point for the gkcd-path-expand binary.
-/// Expects exactly one argument (the path expression).
-/// -h/--help prints usage to stdout and exits 0.
-/// -v/--version prints the version string and exits 0.
+/// Expects exactly one argument (the path expression), or these options.
+///
+///   - -h/--help prints usage to stdout and exits 0.
+///   - -v/--version prints the version string and exits 0.
+///
 /// Delegates resolution to resolve_expression(); exits 1 on nullopt.
 /// Verifies the resolved path is an accessible directory; exits 1 if not.
 /// All exceptions are caught and exit 1 silently.
