@@ -6,10 +6,17 @@
 #include <sqlite3.h>
 #include <initializer_list>
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 /// Current database schema version; increment when the schema changes.
 constexpr int GKCD_SCHEMA_VERSION = 1;
+
+/// Thrown by Database(path, read_only=true) when the on-disk schema version
+/// does not match GKCD_SCHEMA_VERSION.
+struct DatabaseSchemaError : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
 
 /// Thin RAII wrapper around a SQLite database connection.
 ///
@@ -20,9 +27,13 @@ constexpr int GKCD_SCHEMA_VERSION = 1;
 class Database {
  public:
   /// Opens the database at @p path; throws std::runtime_error on failure.
-  /// Creates path_lookups, commands, and _meta tables if they do not exist.
-  /// Seeds built-in commands on first open (tracked via _meta schema_version).
-  explicit Database(const std::string& path);
+  ///
+  /// When @p read_only is false (the default): opens read-write, creates
+  /// tables and seeds built-in data on first open.
+  ///
+  /// When @p read_only is true: opens read-only; throws DatabaseSchemaError
+  /// if the schema version is absent or does not match GKCD_SCHEMA_VERSION.
+  explicit Database(const std::string& path, bool read_only = false);
 
   /// Closes the SQLite connection via sqlite3_close.
   ~Database();

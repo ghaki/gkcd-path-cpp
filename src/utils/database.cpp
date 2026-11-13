@@ -13,7 +13,47 @@
 #include "./database.h"
 #include "./helpers.h"
 
-Database::Database(const std::string& path) {
+Database::Database(const std::string& path, bool read_only) {
+  if (read_only) {
+    int rc = sqlite3_open_v2(path.c_str(), &db_, SQLITE_OPEN_READONLY, nullptr);
+    if (rc != SQLITE_OK) {
+      std::string msg = db_ ? sqlite3_errmsg(db_) : "unable to open database";
+      sqlite3_close(db_);
+      db_ = nullptr;
+      if (rc == SQLITE_CANTOPEN) {
+        // File does not exist; use an empty in-memory database so passthrough
+        // expressions (absolute paths, ~, -) still work and all symbol lookups
+        // return nullopt cleanly.
+        sqlite3_open(":memory:", &db_);
+        return;
+      }
+      throw std::runtime_error("sqlite3_open: " + msg);
+    }
+    int schema_version = -1;
+    sqlite3_stmt* s = nullptr;
+    if (sqlite3_prepare_v2(
+            db_, "SELECT value FROM _meta WHERE key = 'schema_version';",
+            -1, &s, nullptr) == SQLITE_OK) {
+      if (sqlite3_step(s) == SQLITE_ROW) {
+        const auto* v = sqlite3_column_text(s, 0);
+        if (v)  // GCOV_EXCL_BR_LINE
+          schema_version = std::atoi(reinterpret_cast<const char*>(v));
+      }
+      sqlite3_finalize(s);
+    }
+    if (schema_version != GKCD_SCHEMA_VERSION) {
+      sqlite3_close(db_);
+      db_ = nullptr;
+      std::string detail = (schema_version < 0)
+          ? "database is not initialized"
+          : "database schema version " + std::to_string(schema_version) +
+                " is not current";
+      throw DatabaseSchemaError(detail +
+                                "; run gkcd-path-manage to initialize or upgrade");
+    }
+    return;
+  }
+
   if (sqlite3_open(path.c_str(), &db_) != SQLITE_OK) {
     std::string msg = sqlite3_errmsg(db_);
     sqlite3_close(db_);

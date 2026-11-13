@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
   }
 
   try {
-    Database db(db_file_path());
+    Database db(db_file_path(), /*read_only=*/true);
 
     auto product = resolve_expression(argv[1], db);
     if (!product)
@@ -84,6 +84,9 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
       return 1;
 
     std::puts(product->c_str());
+  } catch (const DatabaseSchemaError& e) {
+    std::fprintf(stderr, "gkcd-path-expand: %s\n", e.what());
+    return 1;
   } catch (...) {
     return 1;
   }

@@ -137,6 +137,42 @@ TEST(DatabaseConstructor, ThrowsWhenPathUnreachable) {
   EXPECT_THROW(Database{"/dev/null/fake.db"}, std::runtime_error);
 }
 
+// ── Database read-only constructor
+// ───────────────────────────────────────────
+
+static std::string make_tmp_db_path() {
+  const char* tmp = std::getenv("TMPDIR");
+  char buf[PATH_MAX];
+  std::snprintf(buf, sizeof(buf), "%s/gkcd_ro_XXXXXX", tmp ? tmp : "/tmp");
+  int fd = mkstemp(buf);
+  close(fd);
+  unlink(buf);  // remove so Database write-mode creates a fresh file
+  return buf;
+}
+
+TEST(DatabaseReadOnly, SucceedsOnValidDatabase) {
+  std::string path = make_tmp_db_path();
+  { Database db(path); }  // init schema v1 via write-mode
+  EXPECT_NO_THROW({ Database ro(path, true); });
+  unlink(path.c_str());
+}
+
+TEST(DatabaseReadOnly, ThrowsSchemaErrorWhenVersionWrong) {
+  std::string path = make_tmp_db_path();
+  {
+    Database db(path);
+    db.exec("UPDATE _meta SET value='0' WHERE key='schema_version';");
+  }
+  EXPECT_THROW({ Database ro(path, true); }, DatabaseSchemaError);
+  unlink(path.c_str());
+}
+
+TEST(DatabaseReadOnly, UsesInMemoryFallbackWhenFileAbsent) {
+  // File doesn't exist: should succeed with empty in-memory DB (not throw)
+  // so passthrough expressions like absolute paths still work.
+  EXPECT_NO_THROW(Database("/nonexistent/path/ro.db", true));
+}
+
 // ── Database::exec() error path
 // ───────────────────────────────────────────────
 
