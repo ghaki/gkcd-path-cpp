@@ -15,19 +15,13 @@
 
 Database::Database(const std::string& path, bool read_only) {
   if (read_only) {
-    int rc = sqlite3_open_v2(path.c_str(), &db_, SQLITE_OPEN_READONLY, nullptr);
-    if (rc != SQLITE_OK) {
-      std::string msg = db_ ? sqlite3_errmsg(db_) : "unable to open database";
+    if (sqlite3_open_v2(path.c_str(), &db_, SQLITE_OPEN_READONLY, nullptr) !=
+        SQLITE_OK) {
       sqlite3_close(db_);
       db_ = nullptr;
-      if (rc == SQLITE_CANTOPEN) {
-        // File does not exist; use an empty in-memory database so passthrough
-        // expressions (absolute paths, ~, -) still work and all symbol lookups
-        // return nullopt cleanly.
-        sqlite3_open(":memory:", &db_);
-        return;
-      }
-      throw std::runtime_error("sqlite3_open: " + msg);
+      throw DatabaseSchemaError(
+          "database is not initialized"
+          "; run gkcd-path-manage to initialize or upgrade");
     }
     int schema_version = -1;
     sqlite3_stmt* s = nullptr;

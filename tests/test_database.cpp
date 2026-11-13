@@ -167,10 +167,8 @@ TEST(DatabaseReadOnly, ThrowsSchemaErrorWhenVersionWrong) {
   unlink(path.c_str());
 }
 
-TEST(DatabaseReadOnly, UsesInMemoryFallbackWhenFileAbsent) {
-  // File doesn't exist: should succeed with empty in-memory DB (not throw)
-  // so passthrough expressions like absolute paths still work.
-  EXPECT_NO_THROW(Database("/nonexistent/path/ro.db", true));
+TEST(DatabaseReadOnly, ThrowsSchemaErrorWhenFileAbsent) {
+  EXPECT_THROW(Database("/nonexistent/path/ro.db", true), DatabaseSchemaError);
 }
 
 // ── Database::exec() error path

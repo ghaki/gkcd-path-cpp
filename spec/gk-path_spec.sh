@@ -10,6 +10,8 @@ Describe 'gkcd'
     export GKCD_LOG_FILE="$SHELLSPEC_TMPDIR/gkcd-test.log"
     export PATH="$SHELLSPEC_PROJECT_ROOT/build/bin:$PATH"
     rm -f "$GKCD_DATABASE"
+    # Initialize the DB schema so gkcd-path-expand can open it read-only.
+    gkcd-path-manage pathway list > /dev/null 2>&1
   }
 
   BeforeEach 'setup'
