@@ -219,6 +219,18 @@ TEST_F(CliTest, PathwayListJsonOutputsArray) {
   EXPECT_NE(out.find("dl"), std::string::npos);
 }
 
+TEST_F(CliTest, PathwayListJsonEmptyIsValidArray) {
+  CLI::App app;
+  cli_add_pathway_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list", "-J"});
+  std::string out = cap.get();
+  EXPECT_NE(out.find('['), std::string::npos);
+  EXPECT_NE(out.find(']'), std::string::npos);
+  // Must not start with ']' — that was the bug.
+  EXPECT_NE(out[0], ']');
+}
+
 TEST_F(CliTest, PathwayListYamlOutputsEntries) {
   db.exec_params(
       "INSERT INTO path_lookups (symbol, description, expression) VALUES (?, "
@@ -296,6 +308,21 @@ TEST_F(CliTest, CommandListJsonOutputsArray) {
   std::string out = cap.get();
   EXPECT_NE(out.find('['), std::string::npos);
   EXPECT_NE(out.find(']'), std::string::npos);
+}
+
+TEST_F(CliTest, CommandListJsonEmptyIsValidArray) {
+  // Remove the seeded git:top command so the list is empty.
+  db.exec("DELETE FROM commands;");
+
+  CLI::App app;
+  cli_add_command_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list", "-J"});
+  std::string out = cap.get();
+  EXPECT_NE(out.find('['), std::string::npos);
+  EXPECT_NE(out.find(']'), std::string::npos);
+  // Must not start with ']' — that was the bug.
+  EXPECT_NE(out[0], ']');
 }
 
 // ── command get

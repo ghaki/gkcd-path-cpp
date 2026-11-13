@@ -45,6 +45,18 @@ TEST(JsonEscape, Tab) {
 TEST(JsonEscape, Mixed) {
   EXPECT_EQ(json_escape("a\nb"), "a\\nb");
 }
+TEST(JsonEscape, ControlCharNul) {
+  EXPECT_EQ(json_escape(std::string("\x00", 1)), "\\u0000");
+}
+TEST(JsonEscape, ControlCharFormFeed) {
+  EXPECT_EQ(json_escape("\x0c"), "\\u000c");
+}
+TEST(JsonEscape, ControlCharBel) {
+  EXPECT_EQ(json_escape("\x07"), "\\u0007");
+}
+TEST(JsonEscape, ControlCharMixed) {
+  EXPECT_EQ(json_escape("a\x01z"), "a\\u0001z");
+}
 
 // ── yaml_escape ───────────────────────────────────────────────────────────
 

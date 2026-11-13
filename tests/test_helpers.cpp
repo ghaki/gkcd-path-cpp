@@ -64,6 +64,18 @@ TEST_F(MkdirPTest, ReturnsFalseUnderNonDirectory) {
   unlink(file.c_str());
 }
 
+TEST_F(MkdirPTest, ReturnsFalseWhenPathIsFile) {
+  // mkdir_p on a path that exists as a plain file must return false.
+  ASSERT_TRUE(mkdir_p(base));
+  std::string file = base + "/regular_file";
+  FILE* f = fopen(file.c_str(), "w");
+  ASSERT_NE(f, nullptr);
+  fclose(f);
+
+  EXPECT_FALSE(mkdir_p(file));
+  unlink(file.c_str());
+}
+
 // ── capture_command_stdout ───────────────────────────────────────────────────
 
 TEST(CaptureCommandStdout, ReturnsOutputOfCommand) {

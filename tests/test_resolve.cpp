@@ -17,6 +17,12 @@ TEST_F(ResolveTest, AbsolutePathReturnedAsIs) {
   EXPECT_EQ(*r, "/usr/local/bin");
 }
 
+TEST_F(ResolveTest, AbsolutePathCollapsesRedundantSlashes) {
+  auto r = resolve_expression("/usr//local///bin", db);
+  ASSERT_TRUE(r.has_value());
+  EXPECT_EQ(*r, "/usr/local/bin");
+}
+
 TEST_F(ResolveTest, AbsolutePathWithDots) {
   auto r = resolve_expression("/usr/.../bin", db);
   ASSERT_TRUE(r.has_value());
