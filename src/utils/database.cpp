@@ -110,7 +110,9 @@ std::optional<std::string> db_command_find(Database& db,
 
   std::optional<std::string> result;
   if (sqlite3_step(stmt) == SQLITE_ROW) {
-    result = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+    const auto* text = sqlite3_column_text(stmt, 0);
+    if (text)
+      result = reinterpret_cast<const char*>(text);
   }
 
   sqlite3_finalize(stmt);
@@ -137,7 +139,9 @@ std::optional<std::string> db_pathway_find(Database& db,
 
   std::optional<std::string> result;
   if (sqlite3_step(stmt) == SQLITE_ROW) {
-    result = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+    const auto* text = sqlite3_column_text(stmt, 0);
+    if (text)
+      result = reinterpret_cast<const char*>(text);
   }
 
   sqlite3_finalize(stmt);

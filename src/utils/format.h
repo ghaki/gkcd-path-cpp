@@ -1,6 +1,7 @@
 /// @file
 /// @brief Output formatting helpers: csv_quote, json_escape, yaml_escape.
 #pragma once
+#include <cstdio>
 #include <string>
 
 /// Wraps @p s in double quotes, escaping interior '"' as '""' (RFC 4180).
@@ -31,7 +32,11 @@ inline std::string json_escape(const std::string& s) {
       out += "\\r";
     else if (c == '\t')
       out += "\\t";
-    else
+    else if (static_cast<unsigned char>(c) < 0x20) {
+      char buf[7];
+      std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
+      out += buf;
+    } else
       out += c;
   }
   return out;

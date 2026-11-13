@@ -10,7 +10,7 @@
 bool mkdir_p(const std::string& dir) {
   struct stat st;
   if (stat(dir.c_str(), &st) == 0)
-    return true;
+    return S_ISDIR(st.st_mode);
   auto slash = dir.rfind('/');
   if (slash != std::string::npos && slash > 0)
     if (!mkdir_p(dir.substr(0, slash)))

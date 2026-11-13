@@ -108,7 +108,7 @@ std::optional<std::string> resolve_expression(const std::string& expression,
   std::string s = expand_dots(expression);
 
   if (!s.empty() && s[0] == '/')
-    return s;
+    return collapse_slashes(s);
 
   auto sep = s.find('/');
   std::string symbol = (sep == std::string::npos) ? s : s.substr(0, sep);

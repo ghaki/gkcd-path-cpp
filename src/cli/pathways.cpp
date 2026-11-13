@@ -147,10 +147,13 @@ void cli_do_pathway_get(Database& db, const std::string& symbol, bool raw) {
   sqlite3_bind_text(stmt, 1, symbol.c_str(), -1, SQLITE_TRANSIENT);
 
   if (sqlite3_step(stmt) == SQLITE_ROW) {
-    std::string expression =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-    std::printf("symbol:      %s\n", sqlite3_column_text(stmt, 0));
-    std::printf("description: %s\n", sqlite3_column_text(stmt, 1));
+    auto col = [&](int i) -> std::string {
+      const auto* t = sqlite3_column_text(stmt, i);
+      return t ? reinterpret_cast<const char*>(t) : "";
+    };
+    std::string expression = col(2);
+    std::printf("symbol:      %s\n", col(0).c_str());
+    std::printf("description: %s\n", col(1).c_str());
     std::printf("expression:  %s\n",
                 raw ? expression.c_str() : expand(expression, db).c_str());
   } else {
@@ -179,11 +182,11 @@ std::vector<PathwayRow> fetch_all(Database& db) {
 
   std::vector<PathwayRow> rows;
   while (sqlite3_step(stmt) == SQLITE_ROW) {
-    rows.push_back({
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)),
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1)),
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
-    });
+    auto col = [&](int i) -> std::string {
+      const auto* t = sqlite3_column_text(stmt, i);
+      return t ? reinterpret_cast<const char*>(t) : "";
+    };
+    rows.push_back({col(0), col(1), col(2)});
   }
   sqlite3_finalize(stmt);
   return rows;
@@ -299,7 +302,7 @@ void cli_add_pathway_set(CLI::App& app, Database& db) {
         state->compact = state->first_pos;
       else if (!state->symbol.empty())
         throw std::runtime_error("symbol specified twice: positional '" +
-                                 state->first_pos + "' and -n '" +
+                                 state->first_pos + "' and -s '" +
                                  state->symbol + "'");
       else
         state->symbol = state->first_pos;

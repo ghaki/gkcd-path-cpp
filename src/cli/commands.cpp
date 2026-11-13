@@ -32,11 +32,11 @@ std::vector<CommandRow> fetch_all(Database& db) {
                              sqlite3_errmsg(db.handle()));
   std::vector<CommandRow> rows;
   while (sqlite3_step(stmt) == SQLITE_ROW) {
-    rows.push_back({
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)),
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1)),
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
-    });
+    auto col = [&](int i) -> std::string {
+      const auto* t = sqlite3_column_text(stmt, i);
+      return t ? reinterpret_cast<const char*>(t) : "";
+    };
+    rows.push_back({col(0), col(1), col(2)});
   }
   sqlite3_finalize(stmt);
   return rows;
@@ -70,15 +70,14 @@ void print_csv(const std::vector<CommandRow>& rows) {
 
 /// Prints @p rows as a JSON array of objects with symbol, description, and expression keys.
 void print_json(const std::vector<CommandRow>& rows) {
+  std::puts("[");
   for (size_t idx = 0; idx < rows.size(); ++idx) {
     const auto& row = rows[idx];
     std::printf(
-        "%s{\"symbol\":\"%s\",\"description\":\"%s\",\"expression\":\"%s\"}%"
-        "s\n",
-        (idx == 0) ? "[" : " ", json_escape(row.symbol).c_str(),
-        json_escape(row.description).c_str(),
+        "  {\"symbol\":\"%s\",\"description\":\"%s\",\"expression\":\"%s\"}%s\n",
+        json_escape(row.symbol).c_str(), json_escape(row.description).c_str(),
         json_escape(row.expression).c_str(),
-        ((idx + 1) < rows.size()) ? "," : "");
+        (idx + 1 < rows.size()) ? "," : "");
   }
   std::puts("]");
 }
@@ -119,9 +118,13 @@ void do_command_get(Database& db, const std::string& symbol) {
   sqlite3_bind_text(stmt, 1, symbol.c_str(), -1, SQLITE_TRANSIENT);
 
   if (sqlite3_step(stmt) == SQLITE_ROW) {
-    std::printf("symbol:      %s\n", sqlite3_column_text(stmt, 0));
-    std::printf("description: %s\n", sqlite3_column_text(stmt, 1));
-    std::printf("expression:  %s\n", sqlite3_column_text(stmt, 2));
+    auto col = [&](int i) -> std::string {
+      const auto* t = sqlite3_column_text(stmt, i);
+      return t ? reinterpret_cast<const char*>(t) : "";
+    };
+    std::printf("symbol:      %s\n", col(0).c_str());
+    std::printf("description: %s\n", col(1).c_str());
+    std::printf("expression:  %s\n", col(2).c_str());
   } else {
     spdlog::error("No command found for '{}'", symbol);
     sqlite3_finalize(stmt);
