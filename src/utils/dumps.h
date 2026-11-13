@@ -16,11 +16,12 @@ struct DumpRow {
 void dump_table(const std::vector<DumpRow>& rows, const std::string& col3_header,
                 const std::string& empty_msg);
 
-/// Prints @p rows as CSV (symbol,description,expression header + data rows).
-void dump_csv(const std::vector<DumpRow>& rows);
+/// Prints @p rows as CSV, preceded by a # comment carrying schema_version and
+/// table_name, then a symbol,description,expression header row.
+void dump_csv(const std::vector<DumpRow>& rows, const std::string& table_name);
 
 /// Prints @p rows as a JSON object: {"schema_version":N,"table":"…","rows":[…]}.
-void dump_json(const std::vector<DumpRow>& rows, const std::string& table);
+void dump_json(const std::vector<DumpRow>& rows, const std::string& table_name);
 
 /// Prints @p rows as a YAML mapping with schema_version, table, and rows keys.
-void dump_yaml(const std::vector<DumpRow>& rows, const std::string& table);
+void dump_yaml(const std::vector<DumpRow>& rows, const std::string& table_name);

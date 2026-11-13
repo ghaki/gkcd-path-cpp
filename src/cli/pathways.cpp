@@ -203,7 +203,7 @@ void cli_do_pathway_list(Database& db, const std::string& format, bool raw) {
     rows.push_back({r.symbol, r.description, expr});
   }
   if (format == "csv")
-    dump_csv(rows);
+    dump_csv(rows, "path_lookups");
   else if (format == "json")
     dump_json(rows, "path_lookups");
   else if (format == "yaml")

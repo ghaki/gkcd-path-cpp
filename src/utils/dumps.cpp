@@ -22,7 +22,9 @@ void dump_table(const std::vector<DumpRow>& rows, const std::string& col3_header
   }
 }
 
-void dump_csv(const std::vector<DumpRow>& rows) {
+void dump_csv(const std::vector<DumpRow>& rows, const std::string& table_name) {
+  std::printf("# schema_version=%d, table=\"%s\"\n", GKCD_SCHEMA_VERSION,
+              table_name.c_str());
   std::puts("symbol,description,expression");
   for (const auto& row : rows) {
     std::printf("%s,%s,%s\n", csv_quote(row.symbol).c_str(),
@@ -31,9 +33,9 @@ void dump_csv(const std::vector<DumpRow>& rows) {
   }
 }
 
-void dump_json(const std::vector<DumpRow>& rows, const std::string& table) {
+void dump_json(const std::vector<DumpRow>& rows, const std::string& table_name) {
   std::printf("{\n  \"schema_version\": %d,\n  \"table\": \"%s\",\n  \"rows\": [\n",
-              GKCD_SCHEMA_VERSION, json_escape(table).c_str());
+              GKCD_SCHEMA_VERSION, json_escape(table_name).c_str());
   for (size_t idx = 0; idx < rows.size(); ++idx) {
     const auto& row = rows[idx];
     std::printf(
@@ -45,9 +47,10 @@ void dump_json(const std::vector<DumpRow>& rows, const std::string& table) {
   std::printf("  ]\n}\n");
 }
 
-void dump_yaml(const std::vector<DumpRow>& rows, const std::string& table) {
-  std::printf("schema_version: %d\ntable: %s\nrows:\n",
-              GKCD_SCHEMA_VERSION, table.c_str());
+void dump_yaml(const std::vector<DumpRow>& rows, const std::string& table_name) {
+  std::printf("---\nschema_version: %d\ntable: %s\nrows:%s\n",
+              GKCD_SCHEMA_VERSION, table_name.c_str(),
+              rows.empty() ? " []" : "");
   for (const auto& row : rows) {
     std::printf(
         "  - symbol: \"%s\"\n    description: \"%s\"\n    expression: \"%s\"\n",

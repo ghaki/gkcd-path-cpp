@@ -105,6 +105,13 @@ TEST(DumpJson, SpecialCharsEscaped) {
 
 // ── dump_yaml ─────────────────────────────────────────────────────────────────
 
+TEST(DumpYaml, StartsWithDocumentMarker) {
+  CaptureStdout cap;
+  dump_yaml({}, "commands");
+  std::string out = cap.get();
+  EXPECT_EQ(out.substr(0, 3), "---");
+}
+
 TEST(DumpYaml, HasSchemaVersionHeader) {
   CaptureStdout cap;
   dump_yaml({}, "commands");
@@ -125,6 +132,12 @@ TEST(DumpYaml, HasRowsKey) {
   EXPECT_NE(cap.get().find("rows:"), std::string::npos);
 }
 
+TEST(DumpYaml, EmptyRowsIsEmptyList) {
+  CaptureStdout cap;
+  dump_yaml({}, "commands");
+  EXPECT_NE(cap.get().find("rows: []"), std::string::npos);
+}
+
 TEST(DumpYaml, RowIsIndented) {
   CaptureStdout cap;
   dump_yaml({{"sym", "desc", "expr"}}, "commands");
@@ -141,15 +154,31 @@ TEST(DumpYaml, DescriptionAndExpressionIndented) {
 
 // ── dump_csv ──────────────────────────────────────────────────────────────────
 
-TEST(DumpCsv, HasHeader) {
+TEST(DumpCsv, HasCommentHeader) {
   CaptureStdout cap;
-  dump_csv({});
+  dump_csv({}, "commands");
+  std::string out = cap.get();
+  EXPECT_EQ(out[0], '#');
+  EXPECT_NE(out.find("schema_version=" + std::to_string(GKCD_SCHEMA_VERSION)),
+            std::string::npos);
+  EXPECT_NE(out.find("table=\"commands\""), std::string::npos);
+}
+
+TEST(DumpCsv, HasColumnHeader) {
+  CaptureStdout cap;
+  dump_csv({}, "commands");
   EXPECT_NE(cap.get().find("symbol,description,expression"), std::string::npos);
+}
+
+TEST(DumpCsv, TableNameInComment) {
+  CaptureStdout cap;
+  dump_csv({}, "path_lookups");
+  EXPECT_NE(cap.get().find("table=\"path_lookups\""), std::string::npos);
 }
 
 TEST(DumpCsv, RowValuesAreQuoted) {
   CaptureStdout cap;
-  dump_csv({{"sym", "desc", "expr"}});
+  dump_csv({{"sym", "desc", "expr"}}, "commands");
   std::string out = cap.get();
   EXPECT_NE(out.find("\"sym\""), std::string::npos);
   EXPECT_NE(out.find("\"expr\""), std::string::npos);
@@ -157,7 +186,7 @@ TEST(DumpCsv, RowValuesAreQuoted) {
 
 TEST(DumpCsv, SpecialCharsEscaped) {
   CaptureStdout cap;
-  dump_csv({{"s", "d", "a,b"}});
+  dump_csv({{"s", "d", "a,b"}}, "t");
   // Value containing comma must be quoted
   EXPECT_NE(cap.get().find("\"a,b\""), std::string::npos);
 }

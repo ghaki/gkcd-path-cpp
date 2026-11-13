@@ -16,7 +16,7 @@ static void version(FILE* out) {  // GCOV_EXCL_START
 
 /// Prints the usage/help message to @p out.
 /// Pass stdout for -h/--help; pass stderr for bad-invocation paths.
-/// If @p error is non-null it is printed as an error line after the usage.
+/// If @p error is non-null it is printed to stderr after the usage.
 static void usage(FILE* out, const char* error = nullptr) {  // GCOV_EXCL_START
   std::fprintf(out, "%s\n", GKCD_EXPAND_DESCRIPTION);
   std::fprintf(out, "Usage: %s [-D] <expression>\n", GKCD_EXPAND_PROGRAM);
@@ -53,7 +53,7 @@ static void usage(FILE* out, const char* error = nullptr) {  // GCOV_EXCL_START
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM);
 
   if (error)
-    std::fprintf(out, "\nerror: %s\n", error);
+    std::fprintf(stderr, "\n%s [ERROR] %s\n", GKCD_EXPAND_PROGRAM, error);
 }  // GCOV_EXCL_STOP
 
 /// Entry point for the gkcd-path-expand binary.
@@ -73,14 +73,17 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
-    if (arg == "-D" || arg == "--debug") {
-      debug = true;
-    } else if (arg == "-h" || arg == "--help") {
+    if (arg == "-h" || arg == "--help") {
       usage(stdout);
       return 0;
-    } else if (arg == "-v" || arg == "--version") {
+    }
+    if (arg == "-v" || arg == "--version") {
       version(stdout);
       return 0;
+    }
+
+    if (arg == "-D" || arg == "--debug") {
+      debug = true;
     } else if (!expression) {
       expression = argv[i];
     } else {
@@ -90,7 +93,7 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
   }
 
   if (!expression) {
-    usage(stderr, "missing expression to expand");
+    usage(stderr, "specify expression to expand");
     return 1;
   }
 
@@ -98,24 +101,35 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
     Database db(db_file_path(), /*read_only=*/true);
 
     auto product = resolve_expression(expression, db);
-    if (!product)
+    if (!product) {
+      if (debug)
+        std::fprintf(stderr, "%s [ERROR] could not resolve: \"%s\"\n", GKCD_EXPAND_PROGRAM, expression);
       return 1;
+    }
 
     struct stat st;
-    if (stat(product->c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+    if (stat(product->c_str(), &st) != 0) {
+      if (debug)
+        std::fprintf(stderr, "%s [ERROR] path does not exist: \"%s\"\n",
+                    GKCD_EXPAND_PROGRAM, product->c_str());
       return 1;
+    }
+    if (!S_ISDIR(st.st_mode)) {
+      std::fprintf(stderr, "%s [ERROR] resolved as filename: \"%s\"\n",
+                  GKCD_EXPAND_PROGRAM, product->c_str());
+      return 1;
+    }
 
     std::puts(product->c_str());
   } catch (const DatabaseSchemaError& e) {
-    std::fprintf(stderr, "gkcd-path-expand [ERROR] %s\n", e.what());
+    std::fprintf(stderr, "%s [ERROR] %s\n", GKCD_EXPAND_PROGRAM, e.what());
     return 1;
   } catch (const std::exception& e) {
     if (debug)
-      std::fprintf(stderr, "gkcd-path-expand [DEBUG] %s\n", e.what());
+      std::fprintf(stderr, "%s [ERROR] %s\n", GKCD_EXPAND_PROGRAM, e.what());
     return 1;
   } catch (...) {
-    if (debug)
-      std::fprintf(stderr, "gkcd-path-expand [DEBUG] unknown error\n");
+    std::fprintf(stderr, "%s [ERROR] unknown error\n", GKCD_EXPAND_PROGRAM);
     return 1;
   }
 

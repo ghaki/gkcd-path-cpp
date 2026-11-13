@@ -50,7 +50,7 @@ void do_command_list(Database& db, const std::string& format) {
   for (const auto& r : src)
     rows.push_back({r.symbol, r.description, r.expression});
   if (format == "csv")
-    dump_csv(rows);
+    dump_csv(rows, "commands");
   else if (format == "json")
     dump_json(rows, "commands");
   else if (format == "yaml")
