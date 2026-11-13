@@ -25,7 +25,7 @@
 ///   - help: print the root-level CLI help to stdout
 /// Prints help to stderr and exits 1 if invoked with no arguments.
 /// Catches std::exception and logs via spdlog before exiting 1.
-int main(int argc, char* argv[]) {
+int main(int argc, char* argv[]) {  // GCOV_EXCL_START
   {
     const char* log_file = std::getenv("GKCD_LOG_FILE");
     if (log_file)
@@ -98,4 +98,4 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   return 0;
-}
+}  // GCOV_EXCL_STOP

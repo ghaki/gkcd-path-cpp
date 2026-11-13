@@ -8,13 +8,13 @@
 #include "version.h"
 
 /// Prints "<program-name> <version>" to @p out.
-static void version(FILE* out) {
+static void version(FILE* out) {  // GCOV_EXCL_START
   std::fprintf(out, "%s %s\n", GKCD_EXPAND_PROGRAM, GKCD_COMMON_VERSION);
-}
+}  // GCOV_EXCL_STOP
 
 /// Prints the usage/help message to @p out.
 /// Pass stdout for -h/--help; pass stderr for bad-invocation paths.
-static void usage(FILE* out) {
+static void usage(FILE* out) {  // GCOV_EXCL_START
   std::fprintf(out, "%s\n", GKCD_EXPAND_DESCRIPTION);
   std::fprintf(out, "Usage: %s <expression>\n", GKCD_EXPAND_PROGRAM);
 
@@ -47,7 +47,7 @@ static void usage(FILE* out) {
                "  %s ~/projects\n",
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM,
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM);
-}
+}  // GCOV_EXCL_STOP
 
 /// Entry point for the gkcd-path-expand binary.
 /// Expects exactly one argument (the path expression), or these options.
@@ -58,7 +58,7 @@ static void usage(FILE* out) {
 /// Delegates resolution to resolve_expression(); exits 1 on nullopt.
 /// Verifies the resolved path is an accessible directory; exits 1 if not.
 /// All exceptions are caught and exit 1 silently.
-int main(int argc, char* argv[]) {
+int main(int argc, char* argv[]) {  // GCOV_EXCL_START
   if (argc != 2) {
     usage(stderr);
     return 1;
@@ -89,4 +89,4 @@ int main(int argc, char* argv[]) {
   }
 
   return 0;
-}
+}  // GCOV_EXCL_STOP

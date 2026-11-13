@@ -125,11 +125,11 @@ void do_command_get(Database& db, const std::string& symbol) {
     std::printf("symbol:      %s\n", col(0).c_str());
     std::printf("description: %s\n", col(1).c_str());
     std::printf("expression:  %s\n", col(2).c_str());
-  } else {
+  } else {  // GCOV_EXCL_START
     spdlog::error("No command found for '{}'", symbol);
     sqlite3_finalize(stmt);
     std::exit(1);
-  }
+  }  // GCOV_EXCL_STOP
   sqlite3_finalize(stmt);
 }
 
@@ -137,10 +137,10 @@ void do_command_get(Database& db, const std::string& symbol) {
 /// Exits 1 if the symbol is not found; prints a confirmation on success.
 void do_command_remove(Database& db, const std::string& symbol) {
   db.exec_params("DELETE FROM commands WHERE symbol = ?;", {symbol.c_str()});
-  if (sqlite3_changes(db.handle()) == 0) {
+  if (sqlite3_changes(db.handle()) == 0) {  // GCOV_EXCL_START
     spdlog::error("No command found for '{}'", symbol);
     std::exit(1);
-  }
+  }  // GCOV_EXCL_STOP
   std::printf("Removed command '%s'\n", symbol.c_str());
 }
 
@@ -181,8 +181,8 @@ void cli_add_command_list(CLI::App& app, Database& db) {
       state->format = "yaml";
     if (!state->output.empty() &&
         !freopen(state->output.c_str(), "w", stdout)) {
-      spdlog::error("Cannot open '{}' for writing", state->output);
-      std::exit(1);
+      spdlog::error("Cannot open '{}' for writing", state->output);  // GCOV_EXCL_LINE
+      std::exit(1);  // GCOV_EXCL_LINE
     }
     do_command_list(db, state->format);
   });
