@@ -8,6 +8,9 @@
 #include <optional>
 #include <string>
 
+/// Current database schema version; increment when the schema changes.
+constexpr int GKCD_SCHEMA_VERSION = 1;
+
 /// Thin RAII wrapper around a SQLite database connection.
 ///
 /// Owns a single sqlite3* handle. Non-copyable.
@@ -18,7 +21,7 @@ class Database {
  public:
   /// Opens the database at @p path; throws std::runtime_error on failure.
   /// Creates path_lookups, commands, and _meta tables if they do not exist.
-  /// Seeds the built-in git:top command exactly once via a _meta flag.
+  /// Seeds built-in commands on first open (tracked via _meta schema_version).
   explicit Database(const std::string& path);
 
   /// Closes the SQLite connection via sqlite3_close.

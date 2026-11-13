@@ -194,16 +194,7 @@ TEST_F(CliTest, PathwayListTableFormatOutputsHeader) {
   EXPECT_NE(out.find("dl"), std::string::npos);
 }
 
-TEST_F(CliTest, PathwayListCsvOutputsHeader) {
-  CLI::App app;
-  cli_add_pathway_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list", "-C"});
-  std::string out = cap.get();
-  EXPECT_NE(out.find("symbol,description,expression"), std::string::npos);
-}
-
-TEST_F(CliTest, PathwayListJsonOutputsArray) {
+TEST_F(CliTest, PathwayListJsonOutputsWrapper) {
   db.exec_params(
       "INSERT INTO path_lookups (symbol, description, expression) VALUES (?, "
       "?, ?);",
@@ -214,29 +205,12 @@ TEST_F(CliTest, PathwayListJsonOutputsArray) {
   CaptureStdout cap;
   cli_parse(app, {"list", "-J"});
   std::string out = cap.get();
-  EXPECT_NE(out.find('['), std::string::npos);
-  EXPECT_NE(out.find(']'), std::string::npos);
+  EXPECT_EQ(out[0], '{');
+  EXPECT_NE(out.find("\"schema_version\""), std::string::npos);
+  EXPECT_NE(out.find("\"table\""), std::string::npos);
+  EXPECT_NE(out.find("\"path_lookups\""), std::string::npos);
+  EXPECT_NE(out.find("\"rows\""), std::string::npos);
   EXPECT_NE(out.find("dl"), std::string::npos);
-}
-
-TEST_F(CliTest, PathwayListJsonEmptyIsValidArray) {
-  CLI::App app;
-  cli_add_pathway_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list", "-J"});
-  std::string out = cap.get();
-  EXPECT_NE(out.find('['), std::string::npos);
-  EXPECT_NE(out.find(']'), std::string::npos);
-  // Must not start with ']' — that was the bug.
-  EXPECT_NE(out[0], ']');
-}
-
-TEST_F(CliTest, PathwayListTableEmptyShowsNoEntries) {
-  CLI::App app;
-  cli_add_pathway_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list"});
-  EXPECT_NE(cap.get().find("(no entries)"), std::string::npos);
 }
 
 TEST_F(CliTest, PathwayListCsvWithDataOutputsRow) {
@@ -281,7 +255,8 @@ TEST_F(CliTest, PathwayListYamlOutputsEntries) {
   CaptureStdout cap;
   cli_parse(app, {"list", "-Y"});
   std::string out = cap.get();
-  EXPECT_NE(out.find("- symbol:"), std::string::npos);
+  EXPECT_NE(out.find("table: path_lookups"), std::string::npos);
+  EXPECT_NE(out.find("dl"), std::string::npos);
 }
 
 // ── pathway get
@@ -330,48 +305,17 @@ TEST_F(CliTest, CommandListTableContainsBuiltinGitTop) {
   EXPECT_NE(out.find("git:top"), std::string::npos);
 }
 
-TEST_F(CliTest, CommandListCsvOutputsHeader) {
-  CLI::App app;
-  cli_add_command_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list", "-C"});
-  std::string out = cap.get();
-  EXPECT_NE(out.find("symbol,description,expression"), std::string::npos);
-}
-
-TEST_F(CliTest, CommandListJsonOutputsArray) {
+TEST_F(CliTest, CommandListJsonOutputsWrapper) {
   CLI::App app;
   cli_add_command_list(app, db);
   CaptureStdout cap;
   cli_parse(app, {"list", "-J"});
   std::string out = cap.get();
-  EXPECT_NE(out.find('['), std::string::npos);
-  EXPECT_NE(out.find(']'), std::string::npos);
-}
-
-TEST_F(CliTest, CommandListJsonEmptyIsValidArray) {
-  // Remove the seeded git:top command so the list is empty.
-  db.exec("DELETE FROM commands;");
-
-  CLI::App app;
-  cli_add_command_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list", "-J"});
-  std::string out = cap.get();
-  EXPECT_NE(out.find('['), std::string::npos);
-  EXPECT_NE(out.find(']'), std::string::npos);
-  // Must not start with ']' — that was the bug.
-  EXPECT_NE(out[0], ']');
-}
-
-TEST_F(CliTest, CommandListTableEmptyShowsNoCommands) {
-  db.exec("DELETE FROM commands;");
-
-  CLI::App app;
-  cli_add_command_list(app, db);
-  CaptureStdout cap;
-  cli_parse(app, {"list"});
-  EXPECT_NE(cap.get().find("(no commands)"), std::string::npos);
+  EXPECT_EQ(out[0], '{');
+  EXPECT_NE(out.find("\"schema_version\""), std::string::npos);
+  EXPECT_NE(out.find("\"table\""), std::string::npos);
+  EXPECT_NE(out.find("\"commands\""), std::string::npos);
+  EXPECT_NE(out.find("\"rows\""), std::string::npos);
 }
 
 TEST_F(CliTest, CommandListYamlOutputsEntries) {
@@ -379,7 +323,9 @@ TEST_F(CliTest, CommandListYamlOutputsEntries) {
   cli_add_command_list(app, db);
   CaptureStdout cap;
   cli_parse(app, {"list", "-Y"});
-  EXPECT_NE(cap.get().find("- symbol:"), std::string::npos);
+  std::string out = cap.get();
+  EXPECT_NE(out.find("table: commands"), std::string::npos);
+  EXPECT_NE(out.find("git:top"), std::string::npos);
 }
 
 TEST_F(CliTest, CommandListThrowsWhenTableMissing) {

@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "../utils/dumps.h"
 #include "../utils/expand.h"
-#include "../utils/format.h"
 #include "./pathways.h"
 
 namespace {
@@ -192,71 +192,24 @@ std::vector<PathwayRow> fetch_all(Database& db) {
   return rows;
 }
 
-/// Prints @p rows as an ASCII table. Expands expressions unless @p raw is true.
-void print_table(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
-  std::printf("%-20s  %-30s  %s\n", "SYMBOL", "DESCRIPTION",
-              "PATHWAY EXPRESSION");
-  std::printf("%-20s  %-30s  %s\n", "------", "-----------",
-              "------------------");
-  if (rows.empty()) {
-    std::puts("(no entries)");
-    return;
-  }
-  for (const auto& r : rows) {
-    std::string product = raw ? r.expression : expand(r.expression, db);
-    std::printf("%-20s  %-30s  %s\n", r.symbol.c_str(), r.description.c_str(),
-                product.c_str());
-  }
-}
-
-/// Prints @p rows as CSV (symbol,description,expression header + data rows).
-void print_csv(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
-  std::puts("symbol,description,expression");
-  for (const auto& r : rows) {
-    std::string product = raw ? r.expression : expand(r.expression, db);
-    std::printf("%s,%s,%s\n", csv_quote(r.symbol).c_str(),
-                csv_quote(r.description).c_str(), csv_quote(product).c_str());
-  }
-}
-
-/// Prints @p rows as a JSON array of objects with symbol, description, and expression keys.
-void print_json(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
-  std::puts("[");
-  for (size_t i = 0; i < rows.size(); ++i) {
-    const auto& r = rows[i];
-    std::string product = raw ? r.expression : expand(r.expression, db);
-    std::printf(
-        "  "
-        "{\"symbol\":\"%s\",\"description\":\"%s\",\"expression\":\"%s\"}%s\n",
-        json_escape(r.symbol).c_str(), json_escape(r.description).c_str(),
-        json_escape(product).c_str(), i + 1 < rows.size() ? "," : "");
-  }
-  std::puts("]");
-}
-
-/// Prints @p rows as a YAML sequence of mappings with symbol, description, and expression keys.
-void print_yaml(const std::vector<PathwayRow>& rows, bool raw, Database& db) {
-  for (const auto& r : rows) {
-    std::string product = raw ? r.expression : expand(r.expression, db);
-    std::printf(
-        "- symbol: \"%s\"\n  description: \"%s\"\n  expression: \"%s\"\n",
-        yaml_escape(r.symbol).c_str(), yaml_escape(r.description).c_str(),
-        yaml_escape(product).c_str());
-  }
-}
-
 /// Fetches all pathway rows and prints them in @p format (table, csv, json, yaml).
 /// Expands expressions unless @p raw is true.
 void cli_do_pathway_list(Database& db, const std::string& format, bool raw) {
-  auto rows = fetch_all(db);
+  auto src = fetch_all(db);
+  std::vector<DumpRow> rows;
+  rows.reserve(src.size());
+  for (const auto& r : src) {
+    std::string expr = raw ? r.expression : expand(r.expression, db);
+    rows.push_back({r.symbol, r.description, expr});
+  }
   if (format == "csv")
-    print_csv(rows, raw, db);
+    dump_csv(rows);
   else if (format == "json")
-    print_json(rows, raw, db);
+    dump_json(rows, "path_lookups");
   else if (format == "yaml")
-    print_yaml(rows, raw, db);
+    dump_yaml(rows, "path_lookups");
   else
-    print_table(rows, raw, db);
+    dump_table(rows, "PATHWAY EXPRESSION", "(no entries)");
 }
 
 // ---------------------------------------------------------------------------

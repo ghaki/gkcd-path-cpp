@@ -10,7 +10,7 @@
 
 #include <spdlog/spdlog.h>
 
-#include "../utils/format.h"
+#include "../utils/dumps.h"
 #include "./commands.h"
 
 namespace {
@@ -42,67 +42,21 @@ std::vector<CommandRow> fetch_all(Database& db) {
   return rows;
 }
 
-/// Prints @p rows as an ASCII table.
-void print_table(const std::vector<CommandRow>& rows) {
-  std::printf("%-20s  %-30s  %s\n", "SYMBOL", "DESCRIPTION",
-              "COMMAND EXPRESSION");
-  std::printf("%-20s  %-30s  %s\n", "------", "-----------",
-              "------------------");
-  if (rows.empty()) {
-    std::puts("(no commands)");
-    return;
-  }
-  for (const auto& row : rows) {
-    std::printf("%-20s  %-30s  %s\n", row.symbol.c_str(),
-                row.description.c_str(), row.expression.c_str());
-  }
-}
-
-/// Prints @p rows as CSV (symbol,description,expression header + data rows).
-void print_csv(const std::vector<CommandRow>& rows) {
-  std::puts("symbol,description,expression");
-  for (const auto& row : rows) {
-    std::printf("%s,%s,%s\n", csv_quote(row.symbol).c_str(),
-                csv_quote(row.description).c_str(),
-                csv_quote(row.expression).c_str());
-  }
-}
-
-/// Prints @p rows as a JSON array of objects with symbol, description, and expression keys.
-void print_json(const std::vector<CommandRow>& rows) {
-  std::puts("[");
-  for (size_t idx = 0; idx < rows.size(); ++idx) {
-    const auto& row = rows[idx];
-    std::printf(
-        "  {\"symbol\":\"%s\",\"description\":\"%s\",\"expression\":\"%s\"}%s\n",
-        json_escape(row.symbol).c_str(), json_escape(row.description).c_str(),
-        json_escape(row.expression).c_str(),
-        (idx + 1 < rows.size()) ? "," : "");
-  }
-  std::puts("]");
-}
-
-/// Prints @p rows as a YAML sequence of mappings with symbol, description, and expression keys.
-void print_yaml(const std::vector<CommandRow>& rows) {
-  for (const auto& row : rows) {
-    std::printf(
-        "- symbol: \"%s\"\n  description: \"%s\"\n  expression: \"%s\"\n",
-        yaml_escape(row.symbol).c_str(), yaml_escape(row.description).c_str(),
-        yaml_escape(row.expression).c_str());
-  }
-}
-
 /// Fetches all command rows and prints them in @p format (table, csv, json, yaml).
 void do_command_list(Database& db, const std::string& format) {
-  auto rows = fetch_all(db);
+  auto src = fetch_all(db);
+  std::vector<DumpRow> rows;
+  rows.reserve(src.size());
+  for (const auto& r : src)
+    rows.push_back({r.symbol, r.description, r.expression});
   if (format == "csv")
-    print_csv(rows);
+    dump_csv(rows);
   else if (format == "json")
-    print_json(rows);
+    dump_json(rows, "commands");
   else if (format == "yaml")
-    print_yaml(rows);
+    dump_yaml(rows, "commands");
   else
-    print_table(rows);
+    dump_table(rows, "COMMAND EXPRESSION", "(no commands)");
 }
 
 /// Prints symbol, description, and expression for @p symbol.

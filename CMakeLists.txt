@@ -55,6 +55,7 @@ add_executable(gkcd_path_manage
     src/cli/pathways.cpp
     src/main_manage.cpp
     src/utils/database.cpp
+    src/utils/dumps.cpp
     src/utils/expand.cpp
     src/utils/helpers.cpp
     ${RELEASE_CPP}
@@ -99,6 +100,7 @@ enable_testing()
 add_executable(gkcd_path_tests
     tests/test_cli.cpp
     tests/test_database.cpp
+    tests/test_dumps.cpp
     tests/test_expand_dots.cpp
     tests/test_expand.cpp
     tests/test_format.cpp
@@ -108,6 +110,7 @@ add_executable(gkcd_path_tests
     src/cli/expand.cpp
     src/cli/pathways.cpp
     src/utils/database.cpp
+    src/utils/dumps.cpp
     src/utils/expand.cpp
     src/utils/helpers.cpp
 )

@@ -39,16 +39,32 @@ Database::Database(const std::string& path) {
       "  value TEXT NOT NULL"
       ");");
 
-  // Seed built-in commands exactly once on first open.
-  exec(
-      "INSERT OR IGNORE INTO _meta (key, value) VALUES "
-      "('commands_initialized', '1');");
-  if (sqlite3_changes(db_) > 0) {
+  // Read schema version; absent means 0 (database predates versioning).
+  int schema_version = 0;
+  {
+    sqlite3_stmt* s = nullptr;
+    if (sqlite3_prepare_v2(
+            db_, "SELECT value FROM _meta WHERE key = 'schema_version';",
+            -1, &s, nullptr) == SQLITE_OK) {
+      if (sqlite3_step(s) == SQLITE_ROW) {
+        const auto* v = sqlite3_column_text(s, 0);
+        if (v)
+          schema_version = std::atoi(reinterpret_cast<const char*>(v));
+      }
+      sqlite3_finalize(s);
+    }
+  }
+
+  // Schema v1 is the initial schema; seed built-in commands on first open.
+  if (schema_version < GKCD_SCHEMA_VERSION) {
     exec(
-        "INSERT INTO commands (symbol, expression)"
+        "INSERT OR IGNORE INTO commands (symbol, expression)"
         " VALUES ('git:top', 'git rev-parse --show-toplevel');");
+    exec("INSERT OR REPLACE INTO _meta (key, value) VALUES ('schema_version', '" +
+         std::to_string(GKCD_SCHEMA_VERSION) + "');");
   }
 }
+
 
 Database::~Database() {
   sqlite3_close(db_);
