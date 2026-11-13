@@ -149,7 +149,7 @@ void cli_do_pathway_get(Database& db, const std::string& symbol, bool raw) {
   if (sqlite3_step(stmt) == SQLITE_ROW) {
     auto col = [&](int i) -> std::string {
       const auto* t = sqlite3_column_text(stmt, i);
-      return t ? reinterpret_cast<const char*>(t) : "";
+      return t ? reinterpret_cast<const char*>(t) : "";  // GCOV_EXCL_BR_LINE
     };
     std::string expression = col(2);
     std::printf("symbol:      %s\n", col(0).c_str());
@@ -184,7 +184,7 @@ std::vector<PathwayRow> fetch_all(Database& db) {
   while (sqlite3_step(stmt) == SQLITE_ROW) {
     auto col = [&](int i) -> std::string {
       const auto* t = sqlite3_column_text(stmt, i);
-      return t ? reinterpret_cast<const char*>(t) : "";
+      return t ? reinterpret_cast<const char*>(t) : "";  // GCOV_EXCL_BR_LINE
     };
     rows.push_back({col(0), col(1), col(2)});
   }

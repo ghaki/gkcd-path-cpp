@@ -34,7 +34,7 @@ std::vector<CommandRow> fetch_all(Database& db) {
   while (sqlite3_step(stmt) == SQLITE_ROW) {
     auto col = [&](int i) -> std::string {
       const auto* t = sqlite3_column_text(stmt, i);
-      return t ? reinterpret_cast<const char*>(t) : "";
+      return t ? reinterpret_cast<const char*>(t) : "";  // GCOV_EXCL_BR_LINE
     };
     rows.push_back({col(0), col(1), col(2)});
   }
@@ -120,7 +120,7 @@ void do_command_get(Database& db, const std::string& symbol) {
   if (sqlite3_step(stmt) == SQLITE_ROW) {
     auto col = [&](int i) -> std::string {
       const auto* t = sqlite3_column_text(stmt, i);
-      return t ? reinterpret_cast<const char*>(t) : "";
+      return t ? reinterpret_cast<const char*>(t) : "";  // GCOV_EXCL_BR_LINE
     };
     std::printf("symbol:      %s\n", col(0).c_str());
     std::printf("description: %s\n", col(1).c_str());

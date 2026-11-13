@@ -231,6 +231,45 @@ TEST_F(CliTest, PathwayListJsonEmptyIsValidArray) {
   EXPECT_NE(out[0], ']');
 }
 
+TEST_F(CliTest, PathwayListTableEmptyShowsNoEntries) {
+  CLI::App app;
+  cli_add_pathway_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list"});
+  EXPECT_NE(cap.get().find("(no entries)"), std::string::npos);
+}
+
+TEST_F(CliTest, PathwayListCsvWithDataOutputsRow) {
+  db.exec_params(
+      "INSERT INTO path_lookups (symbol, description, expression) VALUES (?, "
+      "?, ?);",
+      {"dl", "Downloads", "/tmp"});
+
+  CLI::App app;
+  cli_add_pathway_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list", "-C"});
+  EXPECT_NE(cap.get().find("dl"), std::string::npos);
+}
+
+TEST_F(CliTest, PathwayListThrowsWhenTableMissing) {
+  db.exec("DROP TABLE path_lookups;");
+
+  CLI::App app;
+  cli_add_pathway_list(app, db);
+  SuppressStdout sup;
+  EXPECT_THROW(cli_parse(app, {"list"}), std::runtime_error);
+}
+
+TEST_F(CliTest, PathwayGetThrowsWhenTableMissing) {
+  db.exec("DROP TABLE path_lookups;");
+
+  CLI::App app;
+  cli_add_pathway_get(app, db);
+  SuppressStdout sup;
+  EXPECT_THROW(cli_parse(app, {"get", "dl"}), std::runtime_error);
+}
+
 TEST_F(CliTest, PathwayListYamlOutputsEntries) {
   db.exec_params(
       "INSERT INTO path_lookups (symbol, description, expression) VALUES (?, "
@@ -323,6 +362,42 @@ TEST_F(CliTest, CommandListJsonEmptyIsValidArray) {
   EXPECT_NE(out.find(']'), std::string::npos);
   // Must not start with ']' — that was the bug.
   EXPECT_NE(out[0], ']');
+}
+
+TEST_F(CliTest, CommandListTableEmptyShowsNoCommands) {
+  db.exec("DELETE FROM commands;");
+
+  CLI::App app;
+  cli_add_command_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list"});
+  EXPECT_NE(cap.get().find("(no commands)"), std::string::npos);
+}
+
+TEST_F(CliTest, CommandListYamlOutputsEntries) {
+  CLI::App app;
+  cli_add_command_list(app, db);
+  CaptureStdout cap;
+  cli_parse(app, {"list", "-Y"});
+  EXPECT_NE(cap.get().find("- symbol:"), std::string::npos);
+}
+
+TEST_F(CliTest, CommandListThrowsWhenTableMissing) {
+  db.exec("DROP TABLE commands;");
+
+  CLI::App app;
+  cli_add_command_list(app, db);
+  SuppressStdout sup;
+  EXPECT_THROW(cli_parse(app, {"list"}), std::runtime_error);
+}
+
+TEST_F(CliTest, CommandGetThrowsWhenTableMissing) {
+  db.exec("DROP TABLE commands;");
+
+  CLI::App app;
+  cli_add_command_get(app, db);
+  SuppressStdout sup;
+  EXPECT_THROW(cli_parse(app, {"get", "git:top"}), std::runtime_error);
 }
 
 // ── command get

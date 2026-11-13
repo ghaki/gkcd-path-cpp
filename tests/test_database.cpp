@@ -129,6 +129,14 @@ TEST_F(DbFilePathTest, ThrowsWhenParentDirCannotBeCreated) {
   EXPECT_THROW(db_file_path(), std::runtime_error);
 }
 
+// ── Database constructor error path
+// ─────────────────────────────────────────────
+
+TEST(DatabaseConstructor, ThrowsWhenPathUnreachable) {
+  // /dev/null is a character device, not a directory; sqlite3_open fails.
+  EXPECT_THROW(Database{"/dev/null/fake.db"}, std::runtime_error);
+}
+
 // ── Database::exec() error path
 // ───────────────────────────────────────────────
 
