@@ -3,6 +3,8 @@
 ///        accessible directory and prints it, or exits 1 silently on failure.
 #include <sys/stat.h>
 #include <cstdio>
+#include <stdexcept>
+#include <string>
 #include "utils/database.h"
 #include "utils/expand.h"
 #include "version.h"
@@ -14,9 +16,10 @@ static void version(FILE* out) {  // GCOV_EXCL_START
 
 /// Prints the usage/help message to @p out.
 /// Pass stdout for -h/--help; pass stderr for bad-invocation paths.
-static void usage(FILE* out) {  // GCOV_EXCL_START
+/// If @p error is non-null it is printed as an error line after the usage.
+static void usage(FILE* out, const char* error = nullptr) {  // GCOV_EXCL_START
   std::fprintf(out, "%s\n", GKCD_EXPAND_DESCRIPTION);
-  std::fprintf(out, "Usage: %s <expression>\n", GKCD_EXPAND_PROGRAM);
+  std::fprintf(out, "Usage: %s [-D] <expression>\n", GKCD_EXPAND_PROGRAM);
 
   std::fputs(
       "\n"
@@ -33,6 +36,7 @@ static void usage(FILE* out) {  // GCOV_EXCL_START
       "                appended verbatim. '...' expands to '../..', etc.\n"
       "\n"
       "Options:\n"
+      "  -D, --debug      Print errors to stderr instead of exiting silently.\n"
       "  -h, --help       Show this help and exit.\n"
       "  -v, --version    Show versioning information and exit.\n"
       "\n"
@@ -47,35 +51,53 @@ static void usage(FILE* out) {  // GCOV_EXCL_START
                "  %s ~/projects\n",
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM,
                GKCD_EXPAND_PROGRAM, GKCD_EXPAND_PROGRAM);
+
+  if (error)
+    std::fprintf(out, "\nerror: %s\n", error);
 }  // GCOV_EXCL_STOP
 
 /// Entry point for the gkcd-path-expand binary.
-/// Expects exactly one argument (the path expression), or these options.
+/// Accepts an optional -D/--debug flag and exactly one positional expression.
 ///
+///   - -D/--debug enables error output for otherwise-silent failures.
 ///   - -h/--help prints usage to stdout and exits 0.
 ///   - -v/--version prints the version string and exits 0.
 ///
 /// Delegates resolution to resolve_expression(); exits 1 on nullopt.
 /// Verifies the resolved path is an accessible directory; exits 1 if not.
-/// All exceptions are caught and exit 1 silently.
+/// DatabaseSchemaError is always printed; all other exceptions are silent
+/// unless -D is active.
 int main(int argc, char* argv[]) {  // GCOV_EXCL_START
-  if (argc != 2) {
-    usage(stderr);
-    return 1;
+  bool debug = false;
+  const char* expression = nullptr;
+
+  for (int i = 1; i < argc; ++i) {
+    std::string arg = argv[i];
+    if (arg == "-D" || arg == "--debug") {
+      debug = true;
+    } else if (arg == "-h" || arg == "--help") {
+      usage(stdout);
+      return 0;
+    } else if (arg == "-v" || arg == "--version") {
+      version(stdout);
+      return 0;
+    } else if (!expression) {
+      expression = argv[i];
+    } else {
+      usage(stderr, "unexpected argument");
+      return 1;
+    }
   }
-  auto arg1 = std::string(argv[1]);
-  if (arg1 == "-h" || arg1 == "--help") {
-    usage(stdout);
-    return 0;
-  } else if (arg1 == "-v" || arg1 == "--version") {
-    version(stdout);
-    return 0;
+
+  if (!expression) {
+    usage(stderr, "missing expression to expand");
+    return 1;
   }
 
   try {
     Database db(db_file_path(), /*read_only=*/true);
 
-    auto product = resolve_expression(argv[1], db);
+    auto product = resolve_expression(expression, db);
     if (!product)
       return 1;
 
@@ -85,9 +107,15 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
 
     std::puts(product->c_str());
   } catch (const DatabaseSchemaError& e) {
-    std::fprintf(stderr, "gkcd-path-expand: %s\n", e.what());
+    std::fprintf(stderr, "gkcd-path-expand [ERROR] %s\n", e.what());
+    return 1;
+  } catch (const std::exception& e) {
+    if (debug)
+      std::fprintf(stderr, "gkcd-path-expand [DEBUG] %s\n", e.what());
     return 1;
   } catch (...) {
+    if (debug)
+      std::fprintf(stderr, "gkcd-path-expand [DEBUG] unknown error\n");
     return 1;
   }
 
