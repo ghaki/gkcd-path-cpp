@@ -136,9 +136,10 @@ void cli_add_command_list(CLI::App& app, Database& db) {
       state->format = "yaml";
     if (!state->output.empty() &&
         !freopen(state->output.c_str(), "w", stdout)) {
-      spdlog::error("Cannot open '{}' for writing",
-                    state->output);  // GCOV_EXCL_LINE
-      std::exit(1);                  // GCOV_EXCL_LINE
+      // GCOV_EXCL_START
+      spdlog::error("Cannot open '{}' for writing", state->output);
+      std::exit(1);
+      // GCOV_EXCL_STOP
     }
     do_command_list(db, state->format);
   });
