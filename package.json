@@ -7,9 +7,11 @@
   },
   "scripts": {
     "clean": "make clean",
-    "setup": "make configure",
+    "nuke": "make nuke",
+    "setup": "make setup",
     "test": "make test",
-    "test:cpp": "make test-cpp",
+    "test:debug": "make test-debug",
+    "test:release": "make test-release",
     "test:shell": "make test-shell"
   },
   "repository": {

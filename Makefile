@@ -1,32 +1,62 @@
-BUILD_DIR    := build
-COVERAGE_DIR := build-coverage
+COVERAGE_DIR := build/coverage
 COVERAGE_OUT := coverage
-GCOV         ?= gcov
+DEBUG_DIR    := build/debug
+DOCS_DIR     := docs
+RELEASE_DIR  := build/release
 
-.PHONY: all build configure setup setup-cmake \
-	test test-cpp test-shell \
-	coverage clean-build clean-coverage \
-	docs clean-docs \
-	pretty pretty-cpp pretty-markdown \
-	clean
-
-
-all: build
+GCOV ?= gcov
 
 #---------------------------------------------------------------------------
-configure: setup
-setup: setup-cmake
-setup-cmake:
-	cmake -S . -B $(BUILD_DIR)
+.PHONY: all build
+all: build
 
-build: setup
-	cmake --build $(BUILD_DIR)
+
+#---------------------------------------------------------------------------
+.PHONY: setup setup-all \
+	setup-npm setup-cmake \
+	setup-build setup-debug setup-release
+
+setup: setup-all
+setup-all: setup-npm setup-cmake
+setup-cmake: setup-debug setup-release
+
+setup-npm:
+	npm ci --include=dev
+
+setup-build:
+	@ mkdir -p build
+setup-debug: setup-build
+	cmake -S . -B $(DEBUG_DIR) -DCMAKE_BUILD_TYPE=DEBUG
+setup-release: setup-build
+	cmake -S . -B $(RELEASE_DIR) -DCMAKE_BUILD_TYPE=Release
+
+#---------------------------------------------------------------------------
+.PHONY: build build-all \
+	build-debug build-docs build-release
+
+build: build-debug
+build-all: \
+	build-debug build-docs build-release
+
+build-debug: setup-debug
+	cmake --build $(DEBUG_DIR)
+build-release: setup-release
+	cmake --build $(RELEASE_DIR)
+
+build-docs:
+	doxygen Doxyfile
+	@echo "Docs: $(DOCS_DIR)/html/index.html"
 
 #---------------------------------------------------------------------------
 PRETTY_CPP := clang-format --style=Chromium -i
-PRETTY_MD := npx prettier -w
+PRETTY_MD  := npx prettier -w
 
-pretty: pretty-cpp pretty-markdown
+.PHONY: pretty pretty-all \
+	pretty-cpp pretty-markdown
+
+pretty: pretty-all
+pretty-all: \
+	pretty-cpp pretty-markdown
 
 pretty-cpp:
 	find src tests \( -name '*.cpp' -o -name '*.h' \) -print0 \
@@ -38,19 +68,29 @@ pretty-markdown:
 		| xargs -0 -- $(PRETTY_MD)
 
 #---------------------------------------------------------------------------
-test: test-cpp test-shell
+.PHONY: test test-all \
+	test-debug test-release \
+	test-shell
 
-test-cpp:
-	ctest --test-dir $(BUILD_DIR) --output-on-failure
+test: test-all
+test-all: \
+	test-debug test-shell
 
-test-shell:
+test-debug: build-debug
+	ctest --output-on-failure --test-dir=$(DEBUG_DIR)
+test-release: build-release
+	ctest --output-on-failure --test-dir=$(RELEASE_DIR)
+
+test-shell: build-debug
 	shellspec
 
 #---------------------------------------------------------------------------
+.PHONY: coverage
+
 coverage:
 	cmake -S . -B $(COVERAGE_DIR) -DCOVERAGE=ON
 	cmake --build $(COVERAGE_DIR)
-	ctest --test-dir $(COVERAGE_DIR) --output-on-failure
+	ctest --test-dir=$(COVERAGE_DIR) --output-on-failure
 	mkdir -p $(COVERAGE_OUT)
 	gcovr -r . $(COVERAGE_DIR) \
 	      --gcov-executable $(GCOV) \
@@ -62,17 +102,27 @@ coverage:
 	@echo "Report: $(COVERAGE_OUT)/index.html"
 
 #---------------------------------------------------------------------------
-docs:
-	doxygen Doxyfile
-	@echo "Docs: docs/html/index.html"
+.PHONY: clean clean-all \
+	clean-coverage clean-debug clean-docs clean-release
+clean: clean-all
+clean-all: \
+	clean-coverage clean-debug clean-docs clean-release
 
+
+clean-coverage:
+	rm -rf $(COVERAGE_DIR)/ $(COVERAGE_OUT)
+clean-debug:
+	rm -rf $(DEBUG_DIR)/
 clean-docs:
-	rm -rf docs/
+	rm -rf $(DOCS_DIR)/
+clean-release:
+	rm -rf $(RELEASE_DIR)/
+
 
 #---------------------------------------------------------------------------
-clean: clean-coverage clean-docs
-clean-coverage:
-	rm -rf $(COVERAGE_DIR) $(COVERAGE_OUT)
+.PHONY: nuke nuke-all nuke-npm
 
-clean-build:
-	rm -rf $(BUILD_DIR)
+nuke: nuke-all
+nuke-all: nuke-npm clean-all
+nuke-npm:
+	rm -rf node_modules/

@@ -9,13 +9,14 @@
 | make           | —       | Thin wrapper around cmake; provides `build`, `test`, `clean`, and `pretty` targets                            |
 | git            | —       | Required by cmake `FetchContent` to clone spdlog and GoogleTest at configure time                             |
 
-These should be be installed using your system package manager.  (e.g. `apt install git`, `brew install git`)
+These should be be installed using your system package manager.
+(e.g. `apt install git`, `brew install git`)
 
 **Usage:**
 
 ```sh
-make configure
-make build
+make setup-cmake
+make build-debug    #-or- "make build-release"
 ```
 
 ## Tests Requirements
@@ -38,7 +39,8 @@ make test-shell
 | gcovr           | ≥ 7.0   | Collects gcov data and generates an HTML report in `coverage/`; install with `pip install gcovr` |
 | gcov / llvm-cov | —       | Reads `.gcno`/`.gcda` files produced by `--coverage`; GCC ships `gcov`, Clang ships `llvm-cov`   |
 
-Coverage is compiler-agnostic. The `GCOV` Makefile variable selects the tool gcovr calls (default `gcov`):
+Coverage is compiler-agnostic. The `GCOV` Makefile variable selects
+the tool gcovr calls (default `gcov`):
 
 **Usage:**
 
@@ -49,36 +51,38 @@ make coverage GCOV="llvm-cov gcov"   # Clang
 
 ## Documentation (Optional)
 
-| Name    | Version | Description                                                           |
-| :------ | :------ | :-------------------------------------------------------------------- |
-| doxygen | —       | Generates HTML docs from `///` comments in source files (`make docs`) |
+| Name    | Version | Description                                                                 |
+| :------ | :------ | :-------------------------------------------------------------------------- |
+| doxygen | —       | Generates HTML docs from `///` comments in source files (`make build-docs`) |
 
-Install via your system package manager (e.g. `apt install doxygen`, `brew install doxygen`).
+Install via your system package manager
+(e.g. `apt install doxygen`, `brew install doxygen`).
 Configuration is in `Doxyfile`; output goes to `docs/html/index.html`.
 
 ```sh
-make docs        # generate HTML docs
+make build-docs  # generate HTML docs
 make clean-docs  # remove docs/
 ```
 
 ## Code and Document Formatting (Optional)
 
-| Name          | Version | Description                                                                           |
-| :------------ | :------ | :------------------------------------------------------------------------------------ |
-| clang-format  | —       | Formats C++ source files using the Chromium style (`make pretty-cpp`)                 |
-| prettier      | —       | See "NodeJS Package" section |
+| Name         | Version | Description                                                           |
+| :----------- | :------ | :-------------------------------------------------------------------- |
+| clang-format | —       | Formats C++ source files using the Chromium style (`make pretty-cpp`) |
+| prettier     | —       | See "NodeJS Package" section                                          |
 
 **Tool clang-format:**
 
-Install `clang-format` via your system package manager (e.g. `apt install clang-format`, `brew install clang-format`).
-The style is passed on the command line (`--style=Chromium`); no `.clang-format` file is needed.
+Install `clang-format` via your system package manager
+(e.g. `apt install clang-format`, `brew install clang-format`).
+The style is passed on the command line (`--style=Chromium`);
+no `.clang-format` file is needed.
 
 **Usage:**
 
 ```sh
 make pretty-cpp       # format all *.cpp and *.h under src/ and tests/
 make pretty-markdown  # format all *.md files
-make pretty           # format C++ and Markdown together
 ```
 
 ## NodeJS Packages (Optional)
@@ -92,7 +96,7 @@ make pretty           # format C++ and Markdown together
 **Usage:**
 
 ```sh
-npm install --include=dev
+make setup-npm
 ```
 
 ## Python Packages (Optional)

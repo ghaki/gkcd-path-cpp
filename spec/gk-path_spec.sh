@@ -1,14 +1,15 @@
 # shellcheck shell=bash
 ############################################################################
 # Tests for scripts/gkcd-path.bash (the gkcd function).
-# Requires gkcd-path-expand and gkcd-path-manage to be built under build/bin/.
+# Requires gkcd-path-expand and gkcd-path-manage to be
+# built under build/debug/bin/.
 
 Describe 'gkcd'
   # Point at an isolated test database and put the binaries in PATH.
   setup() {
     export GKCD_DATABASE="$SHELLSPEC_TMPDIR/gkcd-test.db"
     export GKCD_LOG_FILE="$SHELLSPEC_TMPDIR/gkcd-test.log"
-    export PATH="$SHELLSPEC_PROJECT_ROOT/build/bin:$PATH"
+    export PATH="$SHELLSPEC_PROJECT_ROOT/build/debug/bin:$PATH"
     rm -f "$GKCD_DATABASE"
     # Initialize the DB schema so gkcd-path-expand can open it read-only.
     gkcd-path-manage pathway list > /dev/null 2>&1
@@ -64,6 +65,7 @@ Describe 'gkcd'
   End
 
   Describe 'argument handling'
+    # shellcheck disable=SC2016
     It 'changes to $HOME with no arguments and prints the directory'
       When call gkcd
       The status should be success

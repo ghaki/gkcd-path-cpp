@@ -1,5 +1,4 @@
 build/
-build-coverage/
 coverage/
 docs/
 node_modules/
