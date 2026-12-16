@@ -14,6 +14,6 @@
 
 ## Paths
 
-- **path expression:** a string that requires expansion before being used as a directory path
-- **path product:** a path expression that has been fully expanded
-- **path symbol:** a symbol used for looking up path expressions
+- **pathway expression:** a string that requires expansion before being used as a directory path
+- **pathway product:** a path expression that has been fully expanded
+- **pathway symbol:** a symbol used for looking up path expressions
