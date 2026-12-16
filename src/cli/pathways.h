@@ -9,7 +9,8 @@
 ///
 /// Accepts three input forms:
 ///   - Positional symbol + `-d/--description` and/or `-x/--expression` flags
-///   - Compact positional: `<symbol>:<desc>=<expr>` or `<symbol>:"<desc>"=<expr>`
+///   - Compact positional: `<symbol>:<desc>=<expr>` or
+///   `<symbol>:"<desc>"=<expr>`
 ///   - Explicit `-s/--symbol`, `-d/--description`, `-x/--expression` flags
 ///
 /// If both description and expression are supplied, performs an upsert.

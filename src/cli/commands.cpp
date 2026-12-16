@@ -17,9 +17,9 @@ namespace {
 
 /// One row from the `commands` table.
 struct CommandRow {
-  std::string symbol;      ///< Short identifier used to invoke the command.
-  std::string description; ///< Human-readable label.
-  std::string expression;  ///< The shell command expression.
+  std::string symbol;       ///< Short identifier used to invoke the command.
+  std::string description;  ///< Human-readable label.
+  std::string expression;   ///< The shell command expression.
 };
 
 /// Fetches all rows from the `commands` table, ordered by symbol.
@@ -42,7 +42,8 @@ std::vector<CommandRow> fetch_all(Database& db) {
   return rows;
 }
 
-/// Fetches all command rows and prints them in @p format (table, csv, json, yaml).
+/// Fetches all command rows and prints them in @p format (table, csv, json,
+/// yaml).
 void do_command_list(Database& db, const std::string& format) {
   auto src = fetch_all(db);
   std::vector<DumpRow> rows;
@@ -135,8 +136,9 @@ void cli_add_command_list(CLI::App& app, Database& db) {
       state->format = "yaml";
     if (!state->output.empty() &&
         !freopen(state->output.c_str(), "w", stdout)) {
-      spdlog::error("Cannot open '{}' for writing", state->output);  // GCOV_EXCL_LINE
-      std::exit(1);  // GCOV_EXCL_LINE
+      spdlog::error("Cannot open '{}' for writing",
+                    state->output);  // GCOV_EXCL_LINE
+      std::exit(1);                  // GCOV_EXCL_LINE
     }
     do_command_list(db, state->format);
   });

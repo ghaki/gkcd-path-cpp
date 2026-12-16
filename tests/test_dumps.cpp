@@ -1,5 +1,5 @@
-#include <gtest/gtest.h>
 #include <fcntl.h>
+#include <gtest/gtest.h>
 #include <unistd.h>
 #include <string>
 #include "utils/database.h"
@@ -19,7 +19,8 @@ struct CaptureStdout {
     close(fds[1]);
   }
   std::string get() {
-    if (done_) return "";
+    if (done_)
+      return "";
     done_ = true;
     fflush(stdout);
     dup2(saved_, STDOUT_FILENO);
@@ -35,11 +36,13 @@ struct CaptureStdout {
     return out;
   }
   ~CaptureStdout() {
-    if (!done_) get();
+    if (!done_)
+      get();
   }
 };
 
-// ── dump_json ─────────────────────────────────────────────────────────────────
+// ── dump_json
+// ─────────────────────────────────────────────────────────────────
 
 TEST(DumpJson, StartsWithBrace) {
   CaptureStdout cap;
@@ -103,7 +106,8 @@ TEST(DumpJson, SpecialCharsEscaped) {
   EXPECT_NE(cap.get().find("\\\""), std::string::npos);
 }
 
-// ── dump_yaml ─────────────────────────────────────────────────────────────────
+// ── dump_yaml
+// ─────────────────────────────────────────────────────────────────
 
 TEST(DumpYaml, StartsWithDocumentMarker) {
   CaptureStdout cap;
@@ -115,9 +119,9 @@ TEST(DumpYaml, StartsWithDocumentMarker) {
 TEST(DumpYaml, HasSchemaVersionHeader) {
   CaptureStdout cap;
   dump_yaml({}, "commands");
-  EXPECT_NE(cap.get().find("schema_version: " +
-                           std::to_string(GKCD_SCHEMA_VERSION)),
-            std::string::npos);
+  EXPECT_NE(
+      cap.get().find("schema_version: " + std::to_string(GKCD_SCHEMA_VERSION)),
+      std::string::npos);
 }
 
 TEST(DumpYaml, HasTableHeader) {
@@ -152,7 +156,8 @@ TEST(DumpYaml, DescriptionAndExpressionIndented) {
   EXPECT_NE(out.find("    expression: \"my expr\""), std::string::npos);
 }
 
-// ── dump_csv ──────────────────────────────────────────────────────────────────
+// ── dump_csv
+// ──────────────────────────────────────────────────────────────────
 
 TEST(DumpCsv, HasCommentHeader) {
   CaptureStdout cap;
@@ -191,7 +196,8 @@ TEST(DumpCsv, SpecialCharsEscaped) {
   EXPECT_NE(cap.get().find("\"a,b\""), std::string::npos);
 }
 
-// ── dump_table ────────────────────────────────────────────────────────────────
+// ── dump_table
+// ────────────────────────────────────────────────────────────────
 
 TEST(DumpTable, HasColumnHeaders) {
   CaptureStdout cap;

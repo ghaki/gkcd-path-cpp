@@ -103,7 +103,8 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
     auto product = resolve_expression(expression, db);
     if (!product) {
       if (debug)
-        std::fprintf(stderr, "%s [ERROR] could not resolve: \"%s\"\n", GKCD_EXPAND_PROGRAM, expression);
+        std::fprintf(stderr, "%s [ERROR] could not resolve: \"%s\"\n",
+                     GKCD_EXPAND_PROGRAM, expression);
       return 1;
     }
 
@@ -111,12 +112,12 @@ int main(int argc, char* argv[]) {  // GCOV_EXCL_START
     if (stat(product->c_str(), &st) != 0) {
       if (debug)
         std::fprintf(stderr, "%s [ERROR] path does not exist: \"%s\"\n",
-                    GKCD_EXPAND_PROGRAM, product->c_str());
+                     GKCD_EXPAND_PROGRAM, product->c_str());
       return 1;
     }
     if (!S_ISDIR(st.st_mode)) {
       std::fprintf(stderr, "%s [ERROR] resolved as filename: \"%s\"\n",
-                  GKCD_EXPAND_PROGRAM, product->c_str());
+                   GKCD_EXPAND_PROGRAM, product->c_str());
       return 1;
     }
 

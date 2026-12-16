@@ -22,12 +22,13 @@ namespace {
 
 /// One row from the `path_lookups` table.
 struct PathwayRow {
-  std::string symbol;      ///< Short identifier for the pathway.
-  std::string description; ///< Human-readable label.
-  std::string expression;  ///< Stored (unexpanded) path expression.
+  std::string symbol;       ///< Short identifier for the pathway.
+  std::string description;  ///< Human-readable label.
+  std::string expression;   ///< Stored (unexpanded) path expression.
 };
 
-/// Strips surrounding double-quotes from @p s if present; returns @p s as-is otherwise.
+/// Strips surrounding double-quotes from @p s if present; returns @p s as-is
+/// otherwise.
 std::string strip_quotes(const std::string& s) {
   if (s.size() >= 2 && s.front() == '"' && s.back() == '"')
     return s.substr(1, s.size() - 2);
@@ -192,8 +193,8 @@ std::vector<PathwayRow> fetch_all(Database& db) {
   return rows;
 }
 
-/// Fetches all pathway rows and prints them in @p format (table, csv, json, yaml).
-/// Expands expressions unless @p raw is true.
+/// Fetches all pathway rows and prints them in @p format (table, csv, json,
+/// yaml). Expands expressions unless @p raw is true.
 void cli_do_pathway_list(Database& db, const std::string& format, bool raw) {
   auto src = fetch_all(db);
   std::vector<DumpRow> rows;
@@ -322,8 +323,9 @@ void cli_add_pathway_list(CLI::App& app, Database& db) {
     bool raw = state->raw && !state->expanded;
     if (!state->output.empty() &&
         !freopen(state->output.c_str(), "w", stdout)) {
-      spdlog::error("Cannot open '{}' for writing", state->output);  // GCOV_EXCL_LINE
-      std::exit(1);  // GCOV_EXCL_LINE
+      spdlog::error("Cannot open '{}' for writing",
+                    state->output);  // GCOV_EXCL_LINE
+      std::exit(1);                  // GCOV_EXCL_LINE
     }
     cli_do_pathway_list(db, state->format, raw);
   });

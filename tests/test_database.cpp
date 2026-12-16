@@ -152,7 +152,9 @@ static std::string make_tmp_db_path() {
 
 TEST(DatabaseReadOnly, SucceedsOnValidDatabase) {
   std::string path = make_tmp_db_path();
-  { Database db(path); }  // init schema v1 via write-mode
+  {
+    Database db(path);
+  }  // init schema v1 via write-mode
   EXPECT_NO_THROW({ Database ro(path, true); });
   unlink(path.c_str());
 }

@@ -26,8 +26,8 @@ Database::Database(const std::string& path, bool read_only) {
     int schema_version = -1;
     sqlite3_stmt* s = nullptr;
     if (sqlite3_prepare_v2(
-            db_, "SELECT value FROM _meta WHERE key = 'schema_version';",
-            -1, &s, nullptr) == SQLITE_OK) {
+            db_, "SELECT value FROM _meta WHERE key = 'schema_version';", -1,
+            &s, nullptr) == SQLITE_OK) {
       if (sqlite3_step(s) == SQLITE_ROW) {
         const auto* v = sqlite3_column_text(s, 0);
         if (v)  // GCOV_EXCL_BR_LINE
@@ -39,11 +39,12 @@ Database::Database(const std::string& path, bool read_only) {
       sqlite3_close(db_);
       db_ = nullptr;
       std::string detail = (schema_version < 0)
-          ? "database is not initialized"
-          : "database schema version " + std::to_string(schema_version) +
-                " is not current";
-      throw DatabaseSchemaError(detail +
-                                "; run gkcd-path-manage to initialize or upgrade");
+                               ? "database is not initialized"
+                               : "database schema version " +
+                                     std::to_string(schema_version) +
+                                     " is not current";
+      throw DatabaseSchemaError(
+          detail + "; run gkcd-path-manage to initialize or upgrade");
     }
     return;
   }
@@ -78,8 +79,8 @@ Database::Database(const std::string& path, bool read_only) {
   {
     sqlite3_stmt* s = nullptr;
     if (sqlite3_prepare_v2(
-            db_, "SELECT value FROM _meta WHERE key = 'schema_version';",
-            -1, &s, nullptr) == SQLITE_OK) {
+            db_, "SELECT value FROM _meta WHERE key = 'schema_version';", -1,
+            &s, nullptr) == SQLITE_OK) {
       if (sqlite3_step(s) == SQLITE_ROW) {
         const auto* v = sqlite3_column_text(s, 0);
         if (v)
@@ -94,11 +95,12 @@ Database::Database(const std::string& path, bool read_only) {
     exec(
         "INSERT OR IGNORE INTO commands (symbol, expression)"
         " VALUES ('git:top', 'git rev-parse --show-toplevel');");
-    exec("INSERT OR REPLACE INTO _meta (key, value) VALUES ('schema_version', '" +
-         std::to_string(GKCD_SCHEMA_VERSION) + "');");
+    exec(
+        "INSERT OR REPLACE INTO _meta (key, value) VALUES ('schema_version', "
+        "'" +
+        std::to_string(GKCD_SCHEMA_VERSION) + "');");
   }
 }
-
 
 Database::~Database() {
   sqlite3_close(db_);
