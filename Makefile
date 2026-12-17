@@ -3,6 +3,7 @@ COVERAGE_OUT := coverage
 DEBUG_DIR    := build/debug
 DOCS_DIR     := docs
 RELEASE_DIR  := build/release
+PREFIX_DIR   := $(HOME)/ghaki
 
 GCOV ?= gcov
 
@@ -26,9 +27,9 @@ setup-npm:
 setup-build:
 	@ mkdir -p build
 setup-debug: setup-build
-	cmake -S . -B $(DEBUG_DIR) -DCMAKE_BUILD_TYPE=DEBUG
+	cmake -S . -B "$(DEBUG_DIR)" -DCMAKE_BUILD_TYPE=DEBUG
 setup-release: setup-build
-	cmake -S . -B $(RELEASE_DIR) -DCMAKE_BUILD_TYPE=Release
+	cmake -S . -B "$(RELEASE_DIR)" -DCMAKE_BUILD_TYPE=Release
 
 #---------------------------------------------------------------------------
 .PHONY: build build-all \
@@ -39,9 +40,9 @@ build-all: \
 	build-debug build-docs build-release
 
 build-debug: setup-debug
-	cmake --build $(DEBUG_DIR)
+	cmake --build "$(DEBUG_DIR)"
 build-release: setup-release
-	cmake --build $(RELEASE_DIR)
+	cmake --build "$(RELEASE_DIR)"
 
 build-docs:
 	doxygen Doxyfile
@@ -77,9 +78,9 @@ test-all: \
 	test-debug test-shell
 
 test-debug: build-debug
-	ctest --output-on-failure --test-dir=$(DEBUG_DIR)
+	ctest --output-on-failure --test-dir="$(DEBUG_DIR)"
 test-release: build-release
-	ctest --output-on-failure --test-dir=$(RELEASE_DIR)
+	ctest --output-on-failure --test-dir="$(RELEASE_DIR)"
 
 test-shell: build-debug
 	shellspec
@@ -88,16 +89,16 @@ test-shell: build-debug
 .PHONY: coverage
 
 coverage:
-	cmake -S . -B $(COVERAGE_DIR) -DCOVERAGE=ON
-	cmake --build $(COVERAGE_DIR)
-	ctest --test-dir=$(COVERAGE_DIR) --output-on-failure
-	mkdir -p $(COVERAGE_OUT)
-	gcovr -r . $(COVERAGE_DIR) \
+	cmake -S . -B "$(COVERAGE_DIR)" -DCOVERAGE=ON
+	cmake --build "$(COVERAGE_DIR)"
+	ctest --test-dir="$(COVERAGE_DIR)" --output-on-failure
+	mkdir -p "$(COVERAGE_OUT)"
+	gcovr -r . "$(COVERAGE_DIR)" \
 	      --gcov-executable $(GCOV) \
 	      --exclude '.*third_party.*' \
 	      --exclude '.*_deps.*' \
 	      --exclude '.*tests/.*' \
-	      --html-details $(COVERAGE_OUT)/index.html \
+	      --html-details "$(COVERAGE_OUT)/index.html" \
 	      --print-summary
 	@echo "Report: $(COVERAGE_OUT)/index.html"
 
@@ -110,13 +111,13 @@ clean-all: \
 
 
 clean-coverage:
-	rm -rf $(COVERAGE_DIR)/ $(COVERAGE_OUT)
+	rm -rf "$(COVERAGE_DIR)/" "$(COVERAGE_OUT)"
 clean-debug:
-	rm -rf $(DEBUG_DIR)/
+	rm -rf "$(DEBUG_DIR)/"
 clean-docs:
-	rm -rf $(DOCS_DIR)/
+	rm -rf "$(DOCS_DIR)/"
 clean-release:
-	rm -rf $(RELEASE_DIR)/
+	rm -rf "$(RELEASE_DIR)/"
 
 
 #---------------------------------------------------------------------------
@@ -126,3 +127,30 @@ nuke: nuke-all
 nuke-all: nuke-npm clean-all
 nuke-npm:
 	rm -rf node_modules/
+
+#---------------------------------------------------------------------------
+INSTALL_BIN_FILES := \
+	gkcd-path-expand \
+	gkcd-path-manage
+
+INSTALL_ETC_FILES := \
+	gkcd-path.bash
+
+prefix-dirs:
+	mkdir -p "$(PREFIX_DIR)/bin" "$(PREFIX_DIR)/etc"
+
+install-debug: build-debug prefix-dirs install-scripts
+	for PROG_EXE in $(INSTALL_BIN_FILES); do \
+		cp "$(DEBUG_DIR)/bin/$${PROG_EXE}" "$(PREFIX_DIR)/bin/"
+	done
+
+install-release: build-release prefix-dirs install-scripts
+	for PROG_EXE in $(INSTALL_BIN_FILES); do \
+		strip "$(RELEASE_DIR)/bin/$${PROG_EXE}"; \
+		cp    "$(RELEASE_DIR)/bin/$${PROG_EXE}" "$(PREFIX_DIR)/bin/"; \
+	done
+
+install-scripts: prefix-dirs
+	for ETC_FILE in $(INSTALL_ETC_FILES); do \
+		cp "./scripts/$${ETC_FILE}" "$(PREFIX_DIR)/etc/"; \
+	done
